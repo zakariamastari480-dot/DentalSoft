@@ -1,5 +1,6 @@
 package ma.dentalPro.ui.controllers.api;
 
+import java.io.File;
 import java.util.List;
 import ma.dentalPro.domain.Patient;
 
@@ -19,4 +20,13 @@ public interface PatientController {
     boolean delete(Long idPatient);
 
     List<Patient> findByNomLike(String nom);
+
+    Patient findById(Long idPatient);
+
+    /** Affiche les patients correspondant au mot-clé (nom, prénom, téléphone ou email). */
+    void rechercher(String motCle);
+
+    boolean rattacherMutuelle(Long idPatient, Long idMutuelle);
+
+    boolean definirPhoto(Long idPatient, File photo);
 }

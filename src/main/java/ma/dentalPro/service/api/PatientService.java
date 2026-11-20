@@ -7,6 +7,8 @@ public interface PatientService {
 
     List<Patient> getPatientsSortedByName();
 
+    Patient findById(Long idPatient);
+
     Patient save(Patient patient);
 
     boolean update(Patient patient);
@@ -16,4 +18,6 @@ public interface PatientService {
     boolean deleteById(Long idPatient);
 
     List<Patient> findByNomLike(String nom);
+
+    boolean rattacherMutuelle(Long idPatient, Long idMutuelle);
 }

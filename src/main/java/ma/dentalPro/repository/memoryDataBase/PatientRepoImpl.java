@@ -1,4 +1,4 @@
-package ma.dentalPro.repository.jdbcMySql;
+package ma.dentalPro.repository.memoryDataBase;
 
 
 import java.util.List;
@@ -12,6 +12,16 @@ public class PatientRepoImpl implements PatientRepo {
     @Override
     public List<Patient> findByNomLike(String mc) {
         return List.of();
+    }
+
+    @Override
+    public List<Patient> rechercher(String motCle) {
+        return List.of();
+    }
+
+    @Override
+    public boolean updateMutuelle(Long idPatient, Long idMutuelle) {
+        return false;
     }
 
     @Override

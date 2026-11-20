@@ -1,5 +1,6 @@
 package ma.dentalPro.ui.controllers.console;
 
+import java.io.File;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -16,10 +17,23 @@ public class PatientControllerImpl implements PatientController {
     @Override
     public void getAllPatients() {
         System.out.println("Call for Patient Controller to show result in console");
-        var result = service.getPatientsSortedByName();
-        result.forEach(patient ->
-                System.out.println("- Patient : " + patient.getNom()
-                        + " agé de " + patient.getAge() + " ans"));
+        afficher(service.getPatientsSortedByName());
+    }
+
+    @Override
+    public void rechercher(String motCle) {
+        afficher(service.findByNomLike(motCle));
+    }
+
+    private void afficher(List<Patient> patients) {
+        if (patients.isEmpty()) {
+            System.out.println("(aucun patient)");
+            return;
+        }
+        patients.forEach(patient ->
+                System.out.println("- [" + patient.getIdPatient() + "] "
+                        + patient.getNom()
+                        + " âgé de " + patient.getAge() + " ans"));
     }
 
     @Override
@@ -45,5 +59,20 @@ public class PatientControllerImpl implements PatientController {
     @Override
     public List<Patient> findByNomLike(String nom) {
         return service.findByNomLike(nom);
+    }
+
+    @Override
+    public Patient findById(Long idPatient) {
+        return service.findById(idPatient);
+    }
+
+    @Override
+    public boolean rattacherMutuelle(Long idPatient, Long idMutuelle) {
+        return false;
+    }
+
+    @Override
+    public boolean definirPhoto(Long idPatient, File photo) {
+        return false;
     }
 }
