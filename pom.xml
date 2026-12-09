@@ -33,7 +33,7 @@
     <maven.enforcer.plugin.version>3.7.0</maven.enforcer.plugin.version>
     <maven.shade.plugin.version>3.6.2</maven.shade.plugin.version>
     <lombok.version>1.18.48</lombok.version>
-    <mysql.connector.version>9.7.0</mysql.connector.version>
+    <mysql.connector.version>26.10.0</mysql.connector.version>
   </properties>
 
   <dependencies>
