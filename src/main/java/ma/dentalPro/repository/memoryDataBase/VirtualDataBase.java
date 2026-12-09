@@ -28,12 +28,10 @@ public class VirtualDataBase {
 
     /** Patient de test : la date de naissance est déduite de l'âge d'origine. */
     private static Patient patient(Long id, String nom, int age) {
-        return Patient.builder()
-                .idPatient(id)
-                .nom(nom)
-                .prenom("-")
-                .dateNaissance(LocalDate.now().minusYears(age))
-                .sexe(Sexe.M)
-                .build();
+        var patient = new Patient(id, nom, age);
+        patient.setPrenom("-");
+        patient.setDateNaissance(LocalDate.now().minusYears(age));
+        patient.setSexe(Sexe.values()[0]);
+        return patient;
     }
 }

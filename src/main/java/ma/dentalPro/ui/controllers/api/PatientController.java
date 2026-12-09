@@ -29,4 +29,7 @@ public interface PatientController {
     boolean rattacherMutuelle(Long idPatient, Long idMutuelle);
 
     boolean definirPhoto(Long idPatient, File photo);
+    boolean archiver(Long idPatient);
+
+    boolean desarchiver(Long idPatient);
 }

@@ -22,7 +22,7 @@ public class PatientControllerImpl implements PatientController {
 
     @Override
     public void rechercher(String motCle) {
-        afficher(service.findByNomLike(motCle));
+        afficher(service.rechercher(motCle));
     }
 
     private void afficher(List<Patient> patients) {
@@ -32,7 +32,7 @@ public class PatientControllerImpl implements PatientController {
         }
         patients.forEach(patient ->
                 System.out.println("- [" + patient.getIdPatient() + "] "
-                        + patient.getNom()
+                        + patient.getNomComplet()
                         + " âgé de " + patient.getAge() + " ans"));
     }
 
@@ -68,11 +68,21 @@ public class PatientControllerImpl implements PatientController {
 
     @Override
     public boolean rattacherMutuelle(Long idPatient, Long idMutuelle) {
-        return false;
+        return service.rattacherMutuelle(idPatient, idMutuelle);
     }
 
     @Override
     public boolean definirPhoto(Long idPatient, File photo) {
         return false;
+    }
+
+    @Override
+    public boolean archiver(Long idPatient) {
+        return service.archiver(idPatient);
+    }
+
+    @Override
+    public boolean desarchiver(Long idPatient) {
+        return service.desarchiver(idPatient);
     }
 }

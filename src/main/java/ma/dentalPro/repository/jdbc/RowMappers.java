@@ -10,6 +10,9 @@ import ma.dentalPro.domain.Mutuelle;
 import ma.dentalPro.domain.Patient;
 import ma.dentalPro.domain.TypeAntecedent;
 import ma.dentalPro.domain.TypeDocument;
+import ma.dentalPro.domain.GroupeSanguin;
+import ma.dentalPro.domain.Sexe;
+import java.time.LocalDateTime;
 
 /**
  * Centralise les fonctions qui transforment une ligne SQL en objet metier.
@@ -21,14 +24,37 @@ public final class RowMappers {
     }
 
     /**
-     * Transforme une ligne de la table patients en objet Patient.
+     * Transforme une ligne de la requête patients (+ LEFT JOIN mutuelles) en objet Patient.
      */
     public static Patient toPatient(ResultSet resultSet) throws SQLException {
         var patient = new Patient();
         patient.setIdPatient(resultSet.getLong("id_patient"));
         patient.setNom(resultSet.getString("nom"));
         patient.setPrenom(resultSet.getString("prenom"));
-        patient.setAge(resultSet.getInt("age"));
+        patient.setDateNaissance(resultSet.getObject("date_naissance", LocalDate.class));
+
+        var sexe = resultSet.getString("sexe");
+        patient.setSexe(sexe == null ? null : Sexe.valueOf(sexe));
+
+        patient.setCin(resultSet.getString("cin"));
+        patient.setTelephone(resultSet.getString("telephone"));
+        patient.setEmail(resultSet.getString("email"));
+        patient.setAdresse(resultSet.getString("adresse"));
+        patient.setProfession(resultSet.getString("profession"));
+
+        var groupe = resultSet.getString("groupe_sanguin");
+        if (groupe != null) {
+            patient.setGroupeSanguin(GroupeSanguin.valueOf(groupe));
+        }
+
+        patient.setNumeroAssurance(resultSet.getString("numero_assurance"));
+        patient.setContactUrgenceNom(resultSet.getString("contact_urgence_nom"));
+        patient.setContactUrgenceTelephone(resultSet.getString("contact_urgence_telephone"));
+
+        patient.setIdMutuelle(resultSet.getObject("m_id", Long.class));
+        patient.setMutuelle(resultSet.getString("m_nom"));
+        patient.setArchive(resultSet.getBoolean("archive"));
+        patient.setDateArchivage(resultSet.getObject("date_archivage", LocalDateTime.class));
         return patient;
     }
 

@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import ma.dentalPro.domain.Antecedent;
 import ma.dentalPro.domain.Document;
+import ma.dentalPro.domain.NiveauRisque;
 import ma.dentalPro.domain.TypeAntecedent;
 import ma.dentalPro.domain.TypeDocument;
 import ma.dentalPro.service.api.DossierMedicalService;
@@ -28,23 +29,29 @@ public class DossierMedicalControllerImpl implements DossierMedicalController {
         var dossier = dossierService.getDossierDuPatient(idPatient);
 
         System.out.println("==================== DOSSIER MÉDICAL ====================");
+        System.out.println("Référence        : " + dossier.getNumeroDossier());
         System.out.println("Patient          : " + patient.getNomComplet() + " (" + patient.getAge() + " ans, " + patient.getSexe() + ")");
         System.out.println("Téléphone        : " + (patient.getTelephone() == null ? "—" : patient.getTelephone()));
         System.out.println("Email            : " + (patient.getEmail() == null ? "—" : patient.getEmail()));
-        System.out.println("Mutuelle         : " + (patient.getMutuelle() == null ? "aucune"
-                : patient.getMutuelle().getNom() + " (" + patient.getMutuelle().getTauxCouverture() + " %)"));
+        System.out.println("Mutuelle         : " + (patient.getMutuelle() == null ? "aucune" : patient.getMutuelle()));
         System.out.println("Dossier n°       : " + dossier.getIdDossier() + ", créé le " + dossier.getDateCreation());
         System.out.println("Médecin traitant : " + (dossier.getMedecinTraitant() == null ? "—" : dossier.getMedecinTraitant()));
 
         System.out.println("\n--- Antécédents ---");
-        var antecedents = dossierService.listerAntecedents(dossier.getIdDossier());
-        if (antecedents.isEmpty()) System.out.println("(aucun)");
+        var antecedents = dossierService.listerAntecedentsDossier(dossier.getIdDossier());
+        if (antecedents.isEmpty()) {
+            System.out.println("(aucun)");
+        }
         antecedents.forEach(a ->
-                System.out.println("- [" + a.getIdAntecedent() + "] " + a.getType() + " : " + a.getDescription()));
+                System.out.println("- [" + a.getIdDossierAntecedent() + "] " + a.getTypeAntecedent()
+                        + " (" + a.getNiveauRisque() + ") : " + a.getDescriptionAntecedent()
+                        + (a.getCommentaire() == null ? "" : " — " + a.getCommentaire())));
 
         System.out.println("\n--- Documents et radios ---");
         var documents = dossierService.listerDocuments(dossier.getIdDossier());
-        if (documents.isEmpty()) System.out.println("(aucun)");
+        if (documents.isEmpty()) {
+            System.out.println("(aucun)");
+        }
         documents.forEach(d ->
                 System.out.println("- [" + d.getIdDocument() + "] " + d.getType() + " : " + d.getNomFichier()
                         + " (ajouté le " + d.getDateAjout() + ") -> " + d.getCheminFichier()));
@@ -59,12 +66,20 @@ public class DossierMedicalControllerImpl implements DossierMedicalController {
     @Override
     public Antecedent ajouterAntecedent(Long idPatient, TypeAntecedent type, String description) {
         var dossier = dossierService.getDossierDuPatient(idPatient);
-        return dossierService.ajouterAntecedent(dossier.getIdDossier(), type, description);
+        var assoc = dossierService.creerEtAssocierAntecedent(
+                dossier.getIdDossier(), type, description, NiveauRisque.MODERE, null);
+        return Antecedent.builder()
+                .idAntecedent(assoc.getIdAntecedent())
+                .idDossier(dossier.getIdDossier())
+                .type(assoc.getTypeAntecedent())
+                .libelle(assoc.getDescriptionAntecedent())
+                .description(assoc.getDescriptionAntecedent())
+                .build();
     }
 
     @Override
     public boolean supprimerAntecedent(Long idAntecedent) {
-        return dossierService.supprimerAntecedent(idAntecedent);
+        return dossierService.supprimerDossierAntecedent(idAntecedent);
     }
 
     @Override

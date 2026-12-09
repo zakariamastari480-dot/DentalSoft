@@ -18,6 +18,7 @@ public final class JdbcQuery {
         T map(ResultSet resultSet) throws SQLException;
     }
 
+
     private JdbcQuery() {}
 
     public static <T> List<T> list(Connection connection, String sql, RowMapper<T> mapper,
