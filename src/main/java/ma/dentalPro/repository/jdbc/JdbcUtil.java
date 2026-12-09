@@ -29,6 +29,10 @@ public final class JdbcUtil {
         for (var index = 0; index < parameters.length; index++) {
             statement.setObject(index + 1, parameters[index]);
         }
+<<<<<<< HEAD
+=======
+
+>>>>>>> origin/hind-br
         return statement;
     }
 
@@ -71,4 +75,8 @@ public final class JdbcUtil {
             );
         }
     }
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/hind-br

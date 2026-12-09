@@ -40,4 +40,9 @@ public class RepositoryException extends RuntimeException {
                 causeMessage
         );
     }
+<<<<<<< HEAD
+=======
+
+
+>>>>>>> origin/hind-br
 }

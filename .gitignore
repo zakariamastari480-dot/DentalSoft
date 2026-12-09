@@ -1,14 +1,23 @@
 target/
+<<<<<<< HEAD
+=======
+out/
+.env
+>>>>>>> origin/hind-br
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
 .kotlin
 
 ### IntelliJ IDEA ###
+<<<<<<< HEAD
 .idea/modules.xml
 .idea/jarRepositories.xml
 .idea/compiler.xml
 .idea/libraries/
+=======
+.idea/
+>>>>>>> origin/hind-br
 *.iws
 *.iml
 *.ipr
@@ -35,5 +44,17 @@ build/
 ### VS Code ###
 .vscode/
 
+<<<<<<< HEAD
 ### Mac OS ###
 .DS_Store
+=======
+### Mac OS / Windows ###
+.DS_Store
+Thumbs.db
+
+### Nix / direnv ###
+.direnv/
+
+### Local reference / scratch ###
+ignore/
+>>>>>>> origin/hind-br
