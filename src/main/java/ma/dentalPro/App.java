@@ -1,6 +1,5 @@
 package ma.dentalPro;
 
-<<<<<<< HEAD
 import ma.dentalPro.config.ApplicationContext;
 import ma.dentalPro.service.api.PatientService;
 import ma.dentalPro.ui.view.PatientFrame;
@@ -12,7 +11,7 @@ public class App {
         PatientFrame.afficher(patientService);
     }
 }
-=======
+
 import javax.swing.*;
 import ma.dentalPro.config.ApplicationContext;
 import ma.dentalPro.ui.modules.authentication.controller.api.LoginController;
@@ -36,4 +35,4 @@ public class App
         });
     }
 }
->>>>>>> origin/hind-br
+

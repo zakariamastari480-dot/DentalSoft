@@ -13,43 +13,21 @@ public final class JdbcConnectionFactory {
     private JdbcConnectionFactory() {}
 
     public static Connection createConnection(Properties properties) {
-<<<<<<< HEAD
-        Connection session = null;
-
-            var driver      = getRequiredProperty(properties, "dataSource.driver");
-            var url         = getRequiredProperty(properties, "dataSource.url");
-            var user        = getRequiredProperty(properties, "dataSource.user");
-            var password    = getRequiredProperty(properties, "dataSource.pass");
-
-        try {
-                    Class.forName(driver);
-                    session = DriverManager.getConnection(url, user, password);
-                    System.out.println("You are successfully connected to database ^_^ |  "+ url);
-            }
-        catch (ClassNotFoundException e) {
-            System.err.println("Pilote JDBC MySQL introuvable : " + driver + " =>" +  e.getMessage()); }
-        catch (SQLException e) {
-            System.err.println("Impossible de se connecter à MySQL : " + url+ " =>" +  e.getMessage());}
-
-        return session;
-=======
-        var driver      = getRequiredProperty(properties, "dataSource.driver");
-        var url         = getRequiredProperty(properties, "dataSource.url");
-        var user        = getRequiredProperty(properties, "dataSource.user");
-        var password    = getRequiredProperty(properties, "dataSource.pass");
+        var driver   = getRequiredProperty(properties, "dataSource.driver");
+        var url      = getRequiredProperty(properties, "dataSource.url");
+        var user     = getRequiredProperty(properties, "dataSource.user");
+        var password = getRequiredProperty(properties, "dataSource.pass");
 
         try {
             Class.forName(driver);
             var session = DriverManager.getConnection(url, user, password);
             System.out.println("Connexion à la base de données réussie : " + url);
             return session;
-        }
-        catch (ClassNotFoundException e) {
+        } catch (ClassNotFoundException e) {
             throw new IllegalStateException(
                     "Pilote JDBC introuvable : " + driver
                             + ". Vérifiez dataSource.driver et les dépendances du JAR.", e);
-        }
-        catch (SQLException e) {
+        } catch (SQLException e) {
             throw new IllegalStateException(connectionErrorMessage(url, user, e), e);
         }
     }
@@ -65,10 +43,8 @@ public final class JdbcConnectionFactory {
                     + "que dataSource.url est correcte et que le port est accessible.\n\n"
                     + "Adresse : " + url + "\nDétail technique : " + error.getMessage();
         };
->>>>>>> origin/hind-br
     }
 
-    // fonction pour verification de la valeur de la propriété
     private static String getRequiredProperty(Properties properties, String key) {
         var value = properties.getProperty(key);
         if (value == null || value.isBlank()) {
