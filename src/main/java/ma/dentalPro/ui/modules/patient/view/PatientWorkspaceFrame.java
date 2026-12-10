@@ -1,12 +1,17 @@
 package ma.dentalPro.ui.modules.patient.view;
 
 import java.awt.*;
+import java.time.LocalDate;
+import java.util.List;
 import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
 import ma.dentalPro.config.ApplicationContext;
 import ma.dentalPro.domain.enums.RoleType;
+import ma.dentalPro.domain.ordonnances.Ordonnance;
 import ma.dentalPro.dto.patient.response.AntecedentDto;
 import ma.dentalPro.dto.patient.response.PatientPageDto;
 import ma.dentalPro.dto.security.authentication.UserPrincipal;
+import ma.dentalPro.service.ordonnance.OrdonnanceService;
 import ma.dentalPro.service.security.authentication.api.AuthService;
 import ma.dentalPro.ui.modules.authentication.controller.api.LoginController;
 import ma.dentalPro.ui.modules.authentication.view.CurrentUserProfilePanel;
@@ -24,7 +29,9 @@ import ma.dentalPro.ui.view.palette.layout.ContextSidebar;
  */
 public class PatientWorkspaceFrame extends JFrame implements PatientsView.Actions {
     private static final String PATIENTS = "PATIENTS";
+    private static final String ORDONNANCES = "ORDONNANCES";
     private final PatientController controller;
+    private final OrdonnanceService ordonnanceService;
     private final UserPrincipal principal;
     private final AuthService authService;
     private final CardLayout cards = new CardLayout();
@@ -33,11 +40,13 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
     private final PatientsView patientsView;
     private final AppSidebar sidebar;
     private final javax.swing.Timer sessionTimer;
+    private DefaultTableModel ordonnancesModel;
 
     public PatientWorkspaceFrame(PatientController controller, UserPrincipal principal) {
         this.controller = controller;
         this.principal = principal;
         this.authService = ApplicationContext.getInstance().getBean(AuthService.class);
+        this.ordonnanceService = ApplicationContext.getInstance().getBean(OrdonnanceService.class);
         setTitle("DentalPro — Espace de gestion");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(1120, 700));
@@ -46,6 +55,7 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
         patientsView = new PatientsView(principal, this);
         content.setBackground(Theme.BACKGROUND);
         content.add(patientsView, PATIENTS);
+        content.add(buildOrdonnancesPanel(), ORDONNANCES);
         var shell = new JPanel(new BorderLayout());
         shell.setBackground(Theme.BACKGROUND);
         shell.add(new AppHeader(principal, this::handleUserMenu), BorderLayout.NORTH);
@@ -67,9 +77,9 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
     }
 
     @Override public PatientPageDto loadPage(int page, String search,
-                                              ma.dentalPro.dto.patient.request.PatientSortField sortField,
-                                              ma.dentalPro.dto.patient.request.SortDirection direction,
-                                              ma.dentalPro.dto.patient.request.PatientGroupField groupField) {
+                                             ma.dentalPro.dto.patient.request.PatientSortField sortField,
+                                             ma.dentalPro.dto.patient.request.SortDirection direction,
+                                             ma.dentalPro.dto.patient.request.PatientGroupField groupField) {
         return controller.loadPage(page, search, sortField, direction, groupField);
     }
 
@@ -134,8 +144,9 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
 
     @Override public void showMedicalRecord(long patientId) {
         var patient = controller.findById(patientId);
+        // Remplacer par le constructeur à 5 arguments uniquement s'il existe déjà dans MedicalRecordPanel
         showPage("RECORD", new MedicalRecordPanel(patient, this::showPatients,
-                () -> editMedicalRecord(patientId)));
+                () -> editMedicalRecord(patientId), ordonnanceService));
         configureBackContext();
     }
 
@@ -150,6 +161,7 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
     private void navigateMain(String page) {
         switch (page) {
             case PATIENTS -> showPatients();
+            case ORDONNANCES -> showOrdonnances();
             case "PROFILE" -> showCurrentProfile();
             default -> showPatients();
         }
@@ -165,6 +177,115 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
         cards.show(content, PATIENTS);
         sidebar.select(PATIENTS);
         configurePatientContext();
+    }
+
+    private void showOrdonnances() {
+        reloadOrdonnances();
+        cards.show(content, ORDONNANCES);
+        sidebar.select(ORDONNANCES);
+        configureOrdonnancesContext();
+        content.revalidate();
+        content.repaint();
+    }
+
+    private void reloadOrdonnances() {
+        if (ordonnancesModel == null) return;
+        ordonnancesModel.setRowCount(0);
+        try {
+            List<Ordonnance> items = ordonnanceService.listerTout();
+            for (Ordonnance o : items) {
+                ordonnancesModel.addRow(new Object[]{
+                        o.getId(), o.getConsultationId(), o.getMedecinId(),
+                        o.getReference(), o.getDateEmission(), o.isValidee()
+                });
+            }
+        } catch (Exception ex) {
+            Alert.error(this, errorMessage(ex, "Erreur lors du chargement des ordonnances."));
+        }
+    }
+
+    private void configureOrdonnancesContext() {
+        var add = Theme.actionButton("Nouvelle ordonnance", Theme.Symbol.ADD, true);
+        var refresh = Theme.actionButton("Actualiser", Theme.Symbol.REFRESH, false);
+        var back = Theme.actionButton("Retour aux patients", Theme.Symbol.BACK, false);
+        add.addActionListener(e -> openAddOrdonnanceDialog());
+        refresh.addActionListener(e -> reloadOrdonnances());
+        back.addActionListener(e -> showPatients());
+        contextSidebar.setActions(add, refresh, back);
+        contextSidebar.setVisible(true);
+    }
+
+    private JPanel buildOrdonnancesPanel() {
+        var panel = new JPanel(new BorderLayout(12, 12));
+        panel.setBackground(Theme.BACKGROUND);
+        panel.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+
+        var title = new JLabel("Ordonnances");
+        title.setFont(Theme.font(Font.BOLD, 22));
+        panel.add(title, BorderLayout.NORTH);
+
+        String[] cols = {"ID", "Consultation ID", "Médecin ID", "Référence", "Date émission", "Validée"};
+        ordonnancesModel = new DefaultTableModel(cols, 0) {
+            @Override public boolean isCellEditable(int r, int c) { return false; }
+        };
+        var table = new JTable(ordonnancesModel);
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+
+        var bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        bottom.setOpaque(false);
+        var reloadBtn = Theme.actionButton("Charger la liste", Theme.Symbol.REFRESH, false);
+        var deleteBtn = Theme.actionButton("Supprimer sélection", Theme.Symbol.BACK, false);
+        bottom.add(reloadBtn);
+        bottom.add(deleteBtn);
+        panel.add(bottom, BorderLayout.SOUTH);
+
+        reloadBtn.addActionListener(e -> reloadOrdonnances());
+        deleteBtn.addActionListener(e -> {
+            int row = table.getSelectedRow();
+            if (row < 0) return;
+            Long id = (Long) ordonnancesModel.getValueAt(row, 0);
+            try {
+                ordonnanceService.supprimer(id);
+                reloadOrdonnances();
+            } catch (Exception ex) {
+                Alert.error(this, errorMessage(ex, "Erreur lors de la suppression."));
+            }
+        });
+
+        reloadOrdonnances();
+        return panel;
+    }
+
+    private void openAddOrdonnanceDialog() {
+        var consultationTxt = new JTextField();
+        var medTxt = new JTextField();
+        var refTxt = new JTextField();
+        var dateTxt = new JTextField(LocalDate.now().toString());
+        var valideeCheck = new JCheckBox("Validée", false);
+
+        Object[] fields = {
+                "Consultation ID:", consultationTxt,
+                "Médecin ID:", medTxt,
+                "Référence:", refTxt,
+                "Date émission (YYYY-MM-DD):", dateTxt,
+                valideeCheck
+        };
+        int res = JOptionPane.showConfirmDialog(this, fields, "Nouvelle ordonnance", JOptionPane.OK_CANCEL_OPTION);
+        if (res != JOptionPane.OK_OPTION) return;
+
+        try {
+            var o = new Ordonnance();
+            o.setConsultationId(Long.parseLong(consultationTxt.getText().trim()));
+            o.setMedecinId(Long.parseLong(medTxt.getText().trim()));
+            o.setReference(refTxt.getText().trim());
+            String rawDate = dateTxt.getText().trim();
+            o.setDateEmission(rawDate.isEmpty() ? LocalDate.now() : LocalDate.parse(rawDate));
+            o.setValidee(valideeCheck.isSelected());
+            ordonnanceService.ajouter(o);
+            showOrdonnances();
+        } catch (Exception ex) {
+            Alert.error(this, errorMessage(ex, "Impossible d'ajouter l'ordonnance."));
+        }
     }
 
     private void showAntecedents() {

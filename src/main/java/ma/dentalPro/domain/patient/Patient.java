@@ -1,6 +1,7 @@
 package ma.dentalPro.domain.patient;
 
 import java.time.LocalDate;
+import java.time.Period;
 import java.util.*;
 import lombok.Data;
 import lombok.ToString;
@@ -92,6 +93,13 @@ public class Patient implements Comparable<Patient> {
         return ((prenom == null ? "" : prenom) + " " + (nom == null ? "" : nom)).trim();
     }
 
+    /** Âge en années : calculé depuis la date de naissance ; à défaut, la valeur saisie. */
+    public Integer getAge() {
+        var aujourdhui = LocalDate.now();
+        if (dateNaissance == null || dateNaissance.isAfter(aujourdhui)) return age;
+        return Period.between(dateNaissance, aujourdhui).getYears();
+    }
+
     /** Retourne une vue non modifiable des antécédents du patient. */
     public List<Antecedent> getAntecedents() {
         return Collections.unmodifiableList(antecedents);
@@ -148,15 +156,9 @@ public class Patient implements Comparable<Patient> {
         return Objects.hash(idPatient);
     }
 
-
     @Override
     public int compareTo(Patient autre) {
         if (autre == null) return 1;
         return getNomComplet().compareToIgnoreCase(autre.getNomComplet());
     }
 }
-
-
-
-
-
