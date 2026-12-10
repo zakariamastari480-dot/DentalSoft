@@ -1,0 +1,11 @@
+target/
+out/
+.git/
+.github/
+.idea/
+.vscode/
+.direnv/
+.env
+ignore/
+*.iml
+*.log

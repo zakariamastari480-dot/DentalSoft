@@ -1,7 +1,10 @@
 package ma.dentalPro.config;
 
+<<<<<<< HEAD
 import java.io.IOException;
 import java.io.InputStream;
+=======
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -15,21 +18,38 @@ public final class JdbcConnectionFactory {
     private JdbcConnectionFactory() {}
 
     public static Connection createConnection(Properties properties) {
+<<<<<<< HEAD
         var driver   = getRequiredProperty(properties, "dataSource.driver");
         var url      = getRequiredProperty(properties, "dataSource.url");
         var user     = getRequiredProperty(properties, "dataSource.user");
         var password = properties.getProperty("dataSource.pass", "");
+=======
+        var driver      = getRequiredProperty(properties, "dataSource.driver");
+        var url         = getRequiredProperty(properties, "dataSource.url");
+        var user        = getRequiredProperty(properties, "dataSource.user");
+        var password    = getRequiredProperty(properties, "dataSource.pass");
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
 
         try {
             Class.forName(driver);
             var session = DriverManager.getConnection(url, user, password);
             System.out.println("Connexion à la base de données réussie : " + url);
             return session;
+<<<<<<< HEAD
         } catch (ClassNotFoundException e) {
             throw new IllegalStateException(
                     "Pilote JDBC introuvable : " + driver
                             + ". Vérifiez dataSource.driver et les dépendances du JAR.", e);
         } catch (SQLException e) {
+=======
+        }
+        catch (ClassNotFoundException e) {
+            throw new IllegalStateException(
+                    "Pilote JDBC introuvable : " + driver
+                            + ". Vérifiez dataSource.driver et les dépendances du JAR.", e);
+        }
+        catch (SQLException e) {
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
             throw new IllegalStateException(connectionErrorMessage(url, user, e), e);
         }
     }
@@ -47,6 +67,10 @@ public final class JdbcConnectionFactory {
         };
     }
 
+<<<<<<< HEAD
+=======
+    // fonction pour verification de la valeur de la propriété
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
     private static String getRequiredProperty(Properties properties, String key) {
         var value = properties.getProperty(key);
         if (value == null || value.isBlank()) {
@@ -54,6 +78,7 @@ public final class JdbcConnectionFactory {
         }
         return value.trim();
     }
+<<<<<<< HEAD
 
     public static Connection getConnection() {
         return createConnection(loadProperties());
@@ -73,3 +98,6 @@ public final class JdbcConnectionFactory {
         return props;
     }
 }
+=======
+}
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e

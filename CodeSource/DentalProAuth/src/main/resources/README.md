@@ -159,7 +159,11 @@ src/main/java/ma/dentalPro/
 
 `ApplicationContext` est un singleton qui joue le rôle d’un conteneur d’injection de dépendances simplifié. Au démarrage, il :
 
+<<<<<<< HEAD
 1. lit `../../../target/classes/application.properties` ;
+=======
+1. lit `application.properties` ;
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
 2. charge les classes configurées par réflexion ;
 3. ouvre une connexion JDBC partagée ;
 4. construit les repositories, validateurs, services et contrôleurs ;
@@ -221,7 +225,11 @@ Le script recrée les tables concernées. Il ne doit donc pas être exécuté su
 
 ### 2. Configurer la connexion
 
+<<<<<<< HEAD
 Après la construction, Maven place `../../../target/classes/application.properties` à côté du JAR dans
+=======
+Après la construction, Maven place `application.properties` à côté du JAR dans
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
 le dossier `target`. Ce fichier reste volontairement absent du JAR afin de
 pouvoir modifier la connexion sans recompiler l’application.
 

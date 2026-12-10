@@ -12,11 +12,16 @@ import java.util.Properties;
 import ma.dentalPro.repository.api.patient.AntecedentRepo;
 import ma.dentalPro.repository.api.patient.DossierMedicalRepo;
 import ma.dentalPro.repository.api.patient.PatientRepo;
+<<<<<<< HEAD
 import ma.dentalPro.repository.api.rdv.IndisponibiliteDao;
 import ma.dentalPro.repository.api.rdv.RdvDao;
 import ma.dentalPro.repository.api.security.RoleRepo;
 import ma.dentalPro.repository.api.security.UserRepo;
 import ma.dentalPro.service.api.rdv.RdvService;
+=======
+import ma.dentalPro.repository.api.security.RoleRepo;
+import ma.dentalPro.repository.api.security.UserRepo;
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
 import ma.dentalPro.service.patient.api.*;
 import ma.dentalPro.service.security.authentication.api.AuthService;
 import ma.dentalPro.service.security.authentication.api.LoginFormValidator;
@@ -28,16 +33,27 @@ import ma.dentalPro.ui.modules.patient.controller.api.PatientController;
 // Factory - Singleton
 public class ApplicationContext {
 
+<<<<<<< HEAD
     private static final String CONFIG_PROPERTY = "dentalpro.config";
     private static final String CONFIG_FILE = "application.properties";
 
     private static final ApplicationContext INSTANCE = new ApplicationContext();
+=======
+   private static final String CONFIG_PROPERTY = "dentalpro.config";
+   private static final String CONFIG_FILE = "application.properties";
+
+   private final static ApplicationContext INSTANCE = new ApplicationContext() ;
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
 
     Map<Class<?>, Object> beansByClass = new HashMap<>();
     private Connection connection;
     private String initializationError;
 
     private ApplicationContext() {
+<<<<<<< HEAD
+=======
+
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
         try {
             Properties props = new Properties();
             try (var configFile = openExternalConfiguration()) {
@@ -60,6 +76,7 @@ public class ApplicationContext {
             var authServiceClassName = requiredProperty(props, "service.authService");
             var loginControllerClassName = requiredProperty(props, "controller.loginController");
 
+<<<<<<< HEAD
             var rdvDaoClassName = optionalProperty(
                     props, "dao.rdvDao", "ma.dentalPro.repository.mySql.rdv.RdvDaoImpl");
             var indispoDaoClassName = optionalProperty(
@@ -67,6 +84,8 @@ public class ApplicationContext {
             var rdvServiceClassName = optionalProperty(
                     props, "service.rdvService", "ma.dentalPro.service.impl.rdv.RdvServiceImpl");
 
+=======
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
             var cPatientRepo = Class.forName(patientRepoClassName);
             var cAntecedentRepo = Class.forName(antecedentRepoClassName);
             var cDossierMedicalRepo = Class.forName(dossierMedicalRepoClassName);
@@ -85,6 +104,7 @@ public class ApplicationContext {
 
             connection = JdbcConnectionFactory.createConnection(props);
 
+<<<<<<< HEAD
             PatientRepo repo = (PatientRepo) cPatientRepo
                     .getDeclaredConstructor(Connection.class)
                     .newInstance(connection);
@@ -157,6 +177,83 @@ public class ApplicationContext {
                             PatientController.class)
                     .newInstance(authService, controller);
 
+=======
+            PatientRepo repo = (PatientRepo)cPatientRepo
+                                        .getDeclaredConstructor(Connection.class)
+                                        .newInstance(connection);
+            AntecedentRepo antecedentRepo = (AntecedentRepo)cAntecedentRepo
+                                        .getDeclaredConstructor(Connection.class)
+                                        .newInstance(connection);
+            DossierMedicalRepo dossierMedicalRepo =
+                                        (DossierMedicalRepo)cDossierMedicalRepo
+                                        .getDeclaredConstructor(Connection.class)
+                                        .newInstance(connection);
+            PatientFormValidator patientFormValidator =
+                                        (PatientFormValidator)cPatientFormValidator
+                                        .getDeclaredConstructor()
+                                        .newInstance();
+            var transactionManager = new JdbcTransactionManager(connection);
+            AntecedentService antecedentService = (AntecedentService)cAntecedentService
+                                        .getDeclaredConstructor(AntecedentRepo.class)
+                                        .newInstance(antecedentRepo);
+            DossierMedicalService dossierMedicalService =
+                                        (DossierMedicalService)cDossierMedicalService
+                                        .getDeclaredConstructor(DossierMedicalRepo.class)
+                                        .newInstance(dossierMedicalRepo);
+            PatientService service = (PatientService)cPatientService
+                                        .getDeclaredConstructor(
+                                                PatientRepo.class,
+                                                AntecedentService.class,
+                                                PatientFormValidator.class,
+                                                JdbcTransactionManager.class)
+                                        .newInstance(
+                                                repo, antecedentService,
+                                                patientFormValidator, transactionManager);
+            PatientRegistrationService registrationService =
+                                        (PatientRegistrationService)cRegistrationService
+                                        .getDeclaredConstructor(
+                                                PatientRepo.class,
+                                                AntecedentService.class,
+                                                DossierMedicalService.class,
+                                                PatientFormValidator.class,
+                                                JdbcTransactionManager.class)
+                                        .newInstance(
+                                                repo, antecedentService, dossierMedicalService,
+                                                patientFormValidator, transactionManager);
+            PatientController controller = (PatientController)cPatientCtr
+                                        .getDeclaredConstructor(
+                                                PatientService.class,
+                                                PatientRegistrationService.class,
+                                                AntecedentService.class,
+                                                DossierMedicalService.class)
+                                        .newInstance(
+                                                service, registrationService,
+                                                antecedentService, dossierMedicalService);
+            UserRepo userRepo = (UserRepo)cUserRepo
+                                        .getDeclaredConstructor(Connection.class)
+                                        .newInstance(connection);
+            RoleRepo roleRepo = (RoleRepo)cRoleRepo
+                                        .getDeclaredConstructor(Connection.class)
+                                        .newInstance(connection);
+            LoginFormValidator validator = (LoginFormValidator)cValidator
+                                        .getDeclaredConstructor()
+                                        .newInstance();
+            PasswordEncoder passwordEncoder = (PasswordEncoder)cPasswordEncoder
+                                        .getDeclaredConstructor()
+                                        .newInstance();
+            AuthService authService = (AuthService)cAuthService
+                                        .getDeclaredConstructor(
+                                                UserRepo.class,
+                                                RoleRepo.class,
+                                                LoginFormValidator.class,
+                                                PasswordEncoder.class)
+                                        .newInstance(userRepo, roleRepo, validator, passwordEncoder);
+            LoginController loginController = (LoginController)cLoginController
+                                        .getDeclaredConstructor(
+                                                AuthService.class,
+                                                PatientController.class)
+                                        .newInstance(authService, controller);
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
             beansByClass.put(Connection.class, connection);
             beansByClass.put(PatientRepo.class, repo);
             beansByClass.put(AntecedentRepo.class, antecedentRepo);
@@ -175,6 +272,7 @@ public class ApplicationContext {
             beansByClass.put(AuthService.class, authService);
             beansByClass.put(LoginController.class, loginController);
 
+<<<<<<< HEAD
             registerRdvBeans(rdvDaoClassName, indispoDaoClassName, rdvServiceClassName, connection);
 
             Runtime.getRuntime().addShutdownHook(new Thread(this::closeConnection));
@@ -193,10 +291,44 @@ public class ApplicationContext {
         } catch (IllegalStateException e) {
             failInitialization(e.getMessage(), e);
         } catch (Exception e) {
+=======
+
+            /**
+             * On peut demande à la JVM d’exécuter closeConnection() juste avant l’arrêt de l’application :
+             * @Runtime.getRuntime() récupère l’environnement d’exécution de la JVM.
+             * @addShutdownHook(...) enregistre une tâche à exécuter lors de l’arrêt.
+             * @newThread(...) crée cette tâche.
+             * @this::closeConnection est une référence vers la méthode closeConnection().
+              */
+            Runtime.getRuntime().addShutdownHook(new Thread(this::closeConnection));
+
+
+        }
+        catch (IOException e) {
+            failInitialization("Lecture de application.properties impossible.\n\n" + e.getMessage(), e);
+        }
+        catch (ClassNotFoundException e) {
+            failInitialization("Une classe déclarée dans application.properties est introuvable :\n"
+                    + e.getMessage(), e);
+        }
+        catch (NoSuchMethodException e) {
+            failInitialization("Un composant configuré ne possède pas le constructeur attendu :\n"
+                    + e.getMessage(), e);
+        }
+        catch (InstantiationException e) {
+            failInitialization("Impossible de créer un composant de l’application :\n"
+                    + e.getMessage(), e);
+        }
+        catch (IllegalStateException e) {
+            failInitialization(e.getMessage(), e);
+        }
+        catch (Exception e) {
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
             var cause = rootCause(e);
             var message = cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage();
             failInitialization(message, cause);
         }
+<<<<<<< HEAD
     }
 
     private void registerRdvBeans(
@@ -240,6 +372,18 @@ public class ApplicationContext {
     public <T> T getBean(Class<T> beanClass) {
         var objet = beansByClass.get(beanClass);
         return beanClass.cast(objet);
+=======
+
+    }
+
+    public static ApplicationContext getInstance() {
+       return INSTANCE;
+    }
+
+    public <T> T getBean(Class<T> beanClass) {
+                        var objet =  beansByClass.get(beanClass);
+                        return beanClass.cast(objet);
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
     }
 
     public boolean isReady() {
@@ -260,6 +404,7 @@ public class ApplicationContext {
         return value.trim();
     }
 
+<<<<<<< HEAD
     private String optionalProperty(Properties properties, String key, String defaultValue) {
         var value = properties.getProperty(key);
         if (value == null || value.isBlank()) {
@@ -268,6 +413,8 @@ public class ApplicationContext {
         return value.trim();
     }
 
+=======
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
     private void failInitialization(String message, Throwable error) {
         initializationError = message;
         System.err.println("Échec du démarrage de DentalPro : " + message);
@@ -284,6 +431,14 @@ public class ApplicationContext {
         return cause;
     }
 
+<<<<<<< HEAD
+=======
+    /**
+     * Recherche une configuration externe. L'option JVM est prioritaire, puis
+     * viennent le répertoire courant, le répertoire du JAR et le chemin utilisé
+     * pendant le développement dans l'IDE.
+     */
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
     private InputStream openExternalConfiguration() throws IOException {
         var configuredPath = System.getProperty(CONFIG_PROPERTY);
         if (configuredPath != null && !configuredPath.isBlank()) {
@@ -343,4 +498,9 @@ public class ApplicationContext {
             System.err.println("Error while closing JDBC connection : " + e.getMessage());
         }
     }
+<<<<<<< HEAD
 }
+=======
+
+}
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
