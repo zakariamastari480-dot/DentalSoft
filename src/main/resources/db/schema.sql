@@ -981,3 +981,8 @@ VALUES
 
 INSERT INTO fournisseur_medicaments (id_fournisseur, id_medicament)
 VALUES (1, 1), (1, 2), (1, 4), (2, 2), (2, 3), (2, 4);
+
+USE dentalProAuthDB;
+SELECT * FROM consultations;
+SELECT * FROM medecins;
+SELECT * FROM ordonnances;
