@@ -8,11 +8,7 @@ package ma.dentalPro.shared;
  * Elle permet ainsi d'identifier clairement une erreur de repository sans
  * exposer directement {@link java.sql.SQLException}, et préserve la pile
  * d'exécution complète nécessaire au diagnostic.</p>
-<<<<<<< HEAD
- *aa
-=======
  *
->>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
  * <p>Elle hérite de {@link RuntimeException} afin que les interfaces des
  * repositories ne soient pas obligées de déclarer les exceptions techniques
  * avec {@code throws}.</p>
@@ -22,11 +18,7 @@ public class RepositoryException extends RuntimeException {
     public RepositoryException(String message) {
         super(message);
     }
-<<<<<<< HEAD
 
-=======
-Z
->>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
     public RepositoryException(String message, Throwable cause) {
         super(message, cause);
     }
@@ -48,6 +40,4 @@ Z
                 causeMessage
         );
     }
-
-
 }
