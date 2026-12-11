@@ -2,32 +2,22 @@ package ma.dentalPro.ui.modules.patient.view;
 
 import java.awt.*;
 import javax.swing.*;
-<<<<<<< HEAD
 import javafx.application.Platform;
 import javafx.embed.swing.JFXPanel;
 import javafx.scene.Scene;
 import ma.dentalPro.config.ApplicationContext;
 import ma.dentalPro.domain.cabinet.Cabinet;
-=======
-import ma.dentalPro.config.ApplicationContext;
->>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
 import ma.dentalPro.domain.enums.RoleType;
 import ma.dentalPro.dto.patient.response.AntecedentDto;
 import ma.dentalPro.dto.patient.response.PatientPageDto;
 import ma.dentalPro.dto.security.authentication.UserPrincipal;
-<<<<<<< HEAD
 import ma.dentalPro.service.api.rdv.RdvService;
-=======
->>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
 import ma.dentalPro.service.security.authentication.api.AuthService;
 import ma.dentalPro.ui.modules.authentication.controller.api.LoginController;
 import ma.dentalPro.ui.modules.authentication.view.CurrentUserProfilePanel;
 import ma.dentalPro.ui.modules.patient.controller.api.PatientController;
-<<<<<<< HEAD
 import ma.dentalPro.ui.rdv.CalendarFxAgendaView;
 import ma.dentalPro.ui.rdv.FileAttentePanel;
-=======
->>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
 import ma.dentalPro.ui.view.palette.Theme;
 import ma.dentalPro.ui.view.palette.alert.Alert;
 import ma.dentalPro.ui.view.palette.layout.AppFooter;
@@ -41,13 +31,10 @@ import ma.dentalPro.ui.view.palette.layout.ContextSidebar;
  */
 public class PatientWorkspaceFrame extends JFrame implements PatientsView.Actions {
     private static final String PATIENTS = "PATIENTS";
-<<<<<<< HEAD
     private static final String AGENDA = "AGENDA";
     private static final String FILE_ATTENTE = "FILE_ATTENTE";
     private static final String CABINET = "CABINET";
 
-=======
->>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
     private final PatientController controller;
     private final UserPrincipal principal;
     private final AuthService authService;
@@ -58,15 +45,12 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
     private final AppSidebar sidebar;
     private final javax.swing.Timer sessionTimer;
 
-<<<<<<< HEAD
     private JPanel agendaPanel;
     private CalendarFxAgendaView agendaFxView;
     private FileAttentePanel fileAttentePanel;
     private JPanel cabinetPanel;
     private final Cabinet currentCabinet = new Cabinet(1L, "Cabinet Dentaire DentalPro", "Rabat");
 
-=======
->>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
     public PatientWorkspaceFrame(PatientController controller, UserPrincipal principal) {
         this.controller = controller;
         this.principal = principal;
@@ -100,15 +84,9 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
     }
 
     @Override public PatientPageDto loadPage(int page, String search,
-<<<<<<< HEAD
                                              ma.dentalPro.dto.patient.request.PatientSortField sortField,
                                              ma.dentalPro.dto.patient.request.SortDirection direction,
                                              ma.dentalPro.dto.patient.request.PatientGroupField groupField) {
-=======
-                                              ma.dentalPro.dto.patient.request.PatientSortField sortField,
-                                              ma.dentalPro.dto.patient.request.SortDirection direction,
-                                              ma.dentalPro.dto.patient.request.PatientGroupField groupField) {
->>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
         return controller.loadPage(page, search, sortField, direction, groupField);
     }
 
@@ -189,18 +167,14 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
     private void navigateMain(String page) {
         switch (page) {
             case PATIENTS -> showPatients();
-<<<<<<< HEAD
             case AGENDA -> showAgenda();
             case FILE_ATTENTE -> showFileAttente();
             case CABINET -> showCabinet();
-=======
->>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
             case "PROFILE" -> showCurrentProfile();
             default -> showPatients();
         }
     }
 
-<<<<<<< HEAD
     private RdvService resolveRdvService() {
         try {
             return ApplicationContext.getInstance().getBean(RdvService.class);
@@ -310,8 +284,6 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
         contextSidebar.setVisible(true);
     }
 
-=======
->>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
     private void handleUserMenu(String command) {
         if ("LOGOUT".equals(command)) logout();
         else navigateMain(command);
@@ -406,8 +378,4 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
         }
         return fallback;
     }
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
