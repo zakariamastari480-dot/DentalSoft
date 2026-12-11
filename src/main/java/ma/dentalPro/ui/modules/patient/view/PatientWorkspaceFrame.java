@@ -73,9 +73,9 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
     }
 
     @Override public PatientPageDto loadPage(int page, String search,
-                                             ma.dentalPro.dto.patient.request.PatientSortField sortField,
-                                             ma.dentalPro.dto.patient.request.SortDirection direction,
-                                             ma.dentalPro.dto.patient.request.PatientGroupField groupField) {
+                                              ma.dentalPro.dto.patient.request.PatientSortField sortField,
+                                              ma.dentalPro.dto.patient.request.SortDirection direction,
+                                              ma.dentalPro.dto.patient.request.PatientGroupField groupField) {
         return controller.loadPage(page, search, sortField, direction, groupField);
     }
 
