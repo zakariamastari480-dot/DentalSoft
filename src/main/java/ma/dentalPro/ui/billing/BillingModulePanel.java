@@ -35,9 +35,12 @@ import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
-import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
+import ma.dentalPro.config.BillingModuleContext;
+import ma.dentalPro.service.billing.BillingIntegrationFacade;
+import ma.dentalPro.service.billing.BillingSecurityGuard;
+import ma.dentalPro.service.billing.MontantsFacturationRules;
 
 public class BillingModulePanel extends JPanel {
 
@@ -47,6 +50,7 @@ public class BillingModulePanel extends JPanel {
 
     private final Supplier<Connection> connectionSupplier;
     private final Runnable onRefreshCallback;
+    private final BillingIntegrationFacade billingFacade;
 
     private final CardLayout tabCardLayout = new CardLayout();
     private final JPanel tabContentPanel = new JPanel(tabCardLayout);
@@ -54,6 +58,10 @@ public class BillingModulePanel extends JPanel {
     private JButton btnTabFactures;
     private JButton btnTabCharges;
     private JButton btnTabDashboard;
+    private JButton btnPay;
+    private JButton btnExportPdf;
+    private JButton btnAddCharge;
+    private JButton btnRecalculer;
 
     // Onglet Facturation & Paiements
     private DefaultTableModel facturesModel;
@@ -76,13 +84,25 @@ public class BillingModulePanel extends JPanel {
     private JLabel lblSoldeValue;
     private JLabel lblCaValue;
 
+    private record DashboardKpis(BigDecimal recettes, BigDecimal charges, BigDecimal solde, BigDecimal ca) {
+    }
+
     public BillingModulePanel(Supplier<Connection> connectionSupplier) {
-        this(connectionSupplier, null);
+        this(connectionSupplier, null, null);
     }
 
     public BillingModulePanel(Supplier<Connection> connectionSupplier, Runnable onRefreshCallback) {
+        this(connectionSupplier, onRefreshCallback, null);
+    }
+
+    public BillingModulePanel(
+            Supplier<Connection> connectionSupplier,
+            Runnable onRefreshCallback,
+            BillingModuleContext billingContext
+    ) {
         this.connectionSupplier = connectionSupplier;
         this.onRefreshCallback = onRefreshCallback;
+        this.billingFacade = (billingContext != null) ? new BillingIntegrationFacade(billingContext) : null;
 
         setLayout(new BorderLayout(0, 12));
         setBackground(new Color(241, 245, 249));
@@ -110,6 +130,18 @@ public class BillingModulePanel extends JPanel {
         loadDashboardKpis();
         if (onRefreshCallback != null) {
             onRefreshCallback.run();
+        }
+    }
+
+    private void verifierAccesCaisseSiSessionActive() {
+        if (billingFacade != null && billingFacade.currentUser() != null) {
+            billingFacade.verifierAccesCaisse();
+        }
+    }
+
+    private void verifierAccesFinancesSiSessionActive() {
+        if (billingFacade != null && billingFacade.currentUser() != null) {
+            billingFacade.verifierAccesFinances();
         }
     }
 
@@ -208,10 +240,10 @@ public class BillingModulePanel extends JPanel {
         txtMontantPaiement = new JTextField(10);
         cmbModePaiement = new JComboBox<>(new String[]{"ESPECES", "CARTE", "VIREMENT", "CHEQUE"});
 
-        JButton btnPay = createPrimaryButton("+ Enregistrer paiement");
+        btnPay = createPrimaryButton("+ Enregistrer paiement");
         btnPay.addActionListener(e -> handleRegisterPayment());
 
-        JButton btnExportPdf = createSecondaryButton("Exporter PDF");
+        btnExportPdf = createSecondaryButton("Exporter PDF");
         btnExportPdf.addActionListener(e -> handleExportFacturePdf());
 
         formCard.add(createFieldLabel("ID Facture"));
@@ -269,11 +301,18 @@ public class BillingModulePanel extends JPanel {
                 });
             }
         } catch (SQLException ex) {
-            showError("Erreur lors du chargement des factures : " + ex.getMessage());
+            showError(BillingSecurityGuard.traduireErreurTechnique("Chargement des factures", ex).getMessage());
         }
     }
 
     private void handleRegisterPayment() {
+        try {
+            verifierAccesCaisseSiSessionActive();
+        } catch (SecurityException ex) {
+            showWarning(ex.getMessage());
+            return;
+        }
+
         String rawId = txtFactureId.getText().trim();
         String rawMontant = txtMontantPaiement.getText().trim().replace(',', '.');
         String mode = (String) cmbModePaiement.getSelectedItem();
@@ -284,20 +323,39 @@ public class BillingModulePanel extends JPanel {
         }
 
         long idFacture;
-        BigDecimal montant;
+        BigDecimal montantSaisi;
         try {
             idFacture = Long.parseLong(rawId);
-            montant = new BigDecimal(rawMontant);
+            montantSaisi = new BigDecimal(rawMontant);
         } catch (NumberFormatException ex) {
             showWarning("Identifiant ou montant invalide.");
             return;
         }
 
-        if (montant.compareTo(BigDecimal.ZERO) <= 0) {
-            showWarning("Le montant du paiement doit être strictement supérieur à 0.");
+        try {
+            MontantsFacturationRules.arrondirMad(montantSaisi);
+            if (montantSaisi.compareTo(MontantsFacturationRules.ZERO_MONETAIRE) <= 0) {
+                showWarning("Le montant du paiement doit être strictement supérieur à 0.");
+                return;
+            }
+        } catch (RuntimeException ex) {
+            showWarning(ex.getMessage());
             return;
         }
 
+        BillingSwingWorkerHelper.executerEnArrierePlan(
+                this,
+                btnPay,
+                () -> enregistrerPaiementEnBase(idFacture, montantSaisi, mode),
+                nouveauStatut -> {
+                    txtMontantPaiement.setText("");
+                    refreshAllData();
+                    showInfo("Paiement enregistré avec succès. Nouveau statut : " + nouveauStatut);
+                }
+        );
+    }
+
+    private String enregistrerPaiementEnBase(long idFacture, BigDecimal montantSaisi, String mode) {
         String selectSql = "SELECT reste_a_payer, statut FROM factures WHERE id_facture = ? FOR UPDATE";
         String insertPaySql = "INSERT INTO paiements (id_facture, date_paiement, mode_paiement, montant) VALUES (?, ?, ?, ?)";
         String updateFactureSql = "UPDATE factures SET reste_a_payer = ?, statut = ? WHERE id_facture = ?";
@@ -313,8 +371,7 @@ public class BillingModulePanel extends JPanel {
                     try (ResultSet rs = ps.executeQuery()) {
                         if (!rs.next()) {
                             cn.rollback();
-                            showWarning("Facture introuvable : #" + idFacture);
-                            return;
+                            throw new IllegalArgumentException("Facture introuvable : #" + idFacture);
                         }
                         resteActuel = rs.getBigDecimal("reste_a_payer");
                         statutActuel = rs.getString("statut");
@@ -323,22 +380,20 @@ public class BillingModulePanel extends JPanel {
 
                 if ("ANNULEE".equalsIgnoreCase(statutActuel)) {
                     cn.rollback();
-                    showWarning("Impossible d'encaisser une facture annulée.");
-                    return;
+                    throw new IllegalStateException("Impossible d'encaisser une facture annulée.");
                 }
 
-                if (resteActuel == null) {
-                    resteActuel = BigDecimal.ZERO;
-                }
+                BigDecimal resteNormalise = (resteActuel == null)
+                        ? MontantsFacturationRules.ZERO_MONETAIRE
+                        : MontantsFacturationRules.arrondirMad(resteActuel);
 
-                if (montant.compareTo(resteActuel) > 0) {
-                    cn.rollback();
-                    showWarning("Le montant (" + formatMoney(montant) + ") dépasse le reste à payer (" + formatMoney(resteActuel) + ").");
-                    return;
-                }
+                BigDecimal montantValide = MontantsFacturationRules.validerEtNormaliserPaiement(
+                        montantSaisi,
+                        resteNormalise
+                );
 
-                BigDecimal nouveauReste = resteActuel.subtract(montant).setScale(2, RoundingMode.HALF_UP);
-                String nouveauStatut = (nouveauReste.compareTo(BigDecimal.ZERO) == 0)
+                BigDecimal nouveauReste = resteNormalise.subtract(montantValide).setScale(2, RoundingMode.HALF_UP);
+                String nouveauStatut = (nouveauReste.compareTo(MontantsFacturationRules.ZERO_MONETAIRE) == 0)
                         ? "PAYEE"
                         : "PARTIELLEMENT_PAYEE";
 
@@ -346,7 +401,7 @@ public class BillingModulePanel extends JPanel {
                     psInsert.setLong(1, idFacture);
                     psInsert.setDate(2, Date.valueOf(LocalDate.now()));
                     psInsert.setString(3, mode);
-                    psInsert.setBigDecimal(4, montant.setScale(2, RoundingMode.HALF_UP));
+                    psInsert.setBigDecimal(4, montantValide);
                     psInsert.executeUpdate();
                 }
 
@@ -358,21 +413,28 @@ public class BillingModulePanel extends JPanel {
                 }
 
                 cn.commit();
-                txtMontantPaiement.setText("");
-                refreshAllData();
-                showInfo("Paiement enregistré avec succès. Nouveau statut : " + nouveauStatut);
+                return nouveauStatut;
             } catch (Exception ex) {
                 cn.rollback();
-                throw ex;
+                throw BillingSecurityGuard.traduireErreurTechnique("Enregistrement du paiement", ex);
             } finally {
                 cn.setAutoCommit(prevAutoCommit);
             }
+        } catch (RuntimeException ex) {
+            throw ex;
         } catch (Exception ex) {
-            showError("Erreur lors de l'enregistrement du paiement : " + ex.getMessage());
+            throw BillingSecurityGuard.traduireErreurTechnique("Enregistrement du paiement", ex);
         }
     }
 
     private void handleExportFacturePdf() {
+        try {
+            verifierAccesCaisseSiSessionActive();
+        } catch (SecurityException ex) {
+            showWarning(ex.getMessage());
+            return;
+        }
+
         String rawId = txtFactureId.getText().trim();
         if (rawId.isEmpty()) {
             showWarning("Sélectionnez une facture dans le tableau avant d'exporter le PDF.");
@@ -407,28 +469,27 @@ public class BillingModulePanel extends JPanel {
         }
 
         final File targetFile = file;
-        new SwingWorker<Void, Void>() {
-            @Override
-            protected Void doInBackground() throws Exception {
-                try (Connection cn = connectionSupplier.get()) {
-                    FacturePdfExporter.exportFactureToPdf(cn, idFacture, targetFile);
-                }
-                return null;
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    get();
-                    showInfo("PDF téléchargé : " + targetFile.getAbsolutePath());
-                    if (Desktop.isDesktopSupported()) {
-                        Desktop.getDesktop().open(targetFile);
+        BillingSwingWorkerHelper.executerEnArrierePlan(
+                this,
+                btnExportPdf,
+                () -> {
+                    try (Connection cn = connectionSupplier.get()) {
+                        FacturePdfExporter.exportFactureToPdf(cn, idFacture, targetFile);
+                        return targetFile;
+                    } catch (Exception ex) {
+                        throw BillingSecurityGuard.traduireErreurTechnique("Export PDF de la facture", ex);
                     }
-                } catch (Exception ex) {
-                    showError("Échec de l'export PDF : " + ex.getMessage());
+                },
+                exportedFile -> {
+                    showInfo("PDF téléchargé : " + exportedFile.getAbsolutePath());
+                    if (Desktop.isDesktopSupported()) {
+                        try {
+                            Desktop.getDesktop().open(exportedFile);
+                        } catch (Exception ignored) {
+                        }
+                    }
                 }
-            }
-        }.execute();
+        );
     }
 
     // ==================== ONGLET 2 : CHARGES CABINET ====================
@@ -474,7 +535,7 @@ public class BillingModulePanel extends JPanel {
         txtChargeCategorie = new JTextField(12);
         txtChargeMontant = new JTextField(9);
 
-        JButton btnAddCharge = createPrimaryButton("+ Ajouter charge");
+        btnAddCharge = createPrimaryButton("+ Ajouter charge");
         btnAddCharge.addActionListener(e -> handleAddCharge());
 
         formCard.add(createFieldLabel("Cabinet"));
@@ -515,11 +576,18 @@ public class BillingModulePanel extends JPanel {
                 });
             }
         } catch (SQLException ex) {
-            showError("Erreur lors du chargement des charges : " + ex.getMessage());
+            showError(BillingSecurityGuard.traduireErreurTechnique("Chargement des charges", ex).getMessage());
         }
     }
 
     private void handleAddCharge() {
+        try {
+            verifierAccesCaisseSiSessionActive();
+        } catch (SecurityException ex) {
+            showWarning(ex.getMessage());
+            return;
+        }
+
         String rawCab = txtChargeCabinetId.getText().trim();
         String libelle = txtChargeLibelle.getText().trim();
         String categorie = txtChargeCategorie.getText().trim();
@@ -531,41 +599,48 @@ public class BillingModulePanel extends JPanel {
         }
 
         long idCabinet;
-        BigDecimal montant;
+        BigDecimal montantValide;
         try {
             idCabinet = Long.parseLong(rawCab);
-            montant = new BigDecimal(rawMontant);
+            montantValide = MontantsFacturationRules.validerMontantCharge(new BigDecimal(rawMontant));
         } catch (NumberFormatException ex) {
             showWarning("Identifiant cabinet ou montant invalide.");
             return;
-        }
-
-        if (montant.compareTo(BigDecimal.ZERO) <= 0) {
-            showWarning("Le montant de la charge doit être supérieur à 0.");
+        } catch (RuntimeException ex) {
+            showWarning(ex.getMessage());
             return;
         }
 
-        String sql = """
-                INSERT INTO charges (id_cabinet, libelle, categorie, montant, date_charge)
-                VALUES (?, ?, ?, ?, ?)
-                """;
-        try (Connection cn = connectionSupplier.get();
-             PreparedStatement ps = cn.prepareStatement(sql)) {
-            ps.setLong(1, idCabinet);
-            ps.setString(2, libelle);
-            ps.setString(3, categorie.isEmpty() ? "Général" : categorie);
-            ps.setBigDecimal(4, montant.setScale(2, RoundingMode.HALF_UP));
-            ps.setDate(5, Date.valueOf(LocalDate.now()));
-            ps.executeUpdate();
-
-            txtChargeLibelle.setText("");
-            txtChargeCategorie.setText("");
-            txtChargeMontant.setText("");
-            refreshAllData();
-            showInfo("Charge ajoutée avec succès.");
-        } catch (SQLException ex) {
-            showError("Erreur lors de l'ajout de la charge : " + ex.getMessage());
-        }
+        String categorieFinale = categorie.isEmpty() ? "Général" : categorie;
+        BillingSwingWorkerHelper.executerEnArrierePlan(
+                this,
+                btnAddCharge,
+                () -> {
+                    String sql = """
+                            INSERT INTO charges (id_cabinet, libelle, categorie, montant, date_charge)
+                            VALUES (?, ?, ?, ?, ?)
+                            """;
+                    try (Connection cn = connectionSupplier.get();
+                         PreparedStatement ps = cn.prepareStatement(sql)) {
+                        ps.setLong(1, idCabinet);
+                        ps.setString(2, libelle);
+                        ps.setString(3, categorieFinale);
+                        ps.setBigDecimal(4, montantValide);
+                        ps.setDate(5, Date.valueOf(LocalDate.now()));
+                        ps.executeUpdate();
+                        return Boolean.TRUE;
+                    } catch (Exception ex) {
+                        throw BillingSecurityGuard.traduireErreurTechnique("Ajout d'une charge", ex);
+                    }
+                },
+                ok -> {
+                    txtChargeLibelle.setText("");
+                    txtChargeCategorie.setText("");
+                    txtChargeMontant.setText("");
+                    refreshAllData();
+                    showInfo("Charge ajoutée avec succès.");
+                }
+        );
     }
 
     // ==================== ONGLET 3 : TABLEAU DE BORD ====================
@@ -580,7 +655,7 @@ public class BillingModulePanel extends JPanel {
                 "Synthèse en temps réel des encaissements, charges, solde net et chiffre d'affaires."
         ), BorderLayout.WEST);
 
-        JButton btnRecalculer = createPrimaryButton("Recalculer");
+        btnRecalculer = createPrimaryButton("Recalculer");
         btnRecalculer.addActionListener(e -> loadDashboardKpis());
         header.add(btnRecalculer, BorderLayout.EAST);
 
@@ -604,39 +679,66 @@ public class BillingModulePanel extends JPanel {
     }
 
     private void loadDashboardKpis() {
-        String sqlRecettes = "SELECT COALESCE(SUM(montant), 0) AS total FROM paiements";
-        String sqlCharges = "SELECT COALESCE(SUM(montant), 0) AS total FROM charges";
-        String sqlCa = "SELECT COALESCE(SUM(montant_net), 0) AS total FROM factures WHERE COALESCE(statut, '') <> 'ANNULEE'";
-
-        BigDecimal recettes = BigDecimal.ZERO;
-        BigDecimal charges = BigDecimal.ZERO;
-        BigDecimal ca = BigDecimal.ZERO;
-
-        try (Connection cn = connectionSupplier.get()) {
-            try (PreparedStatement ps = cn.prepareStatement(sqlRecettes);
-                 ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) recettes = rs.getBigDecimal("total");
-            }
-            try (PreparedStatement ps = cn.prepareStatement(sqlCharges);
-                 ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) charges = rs.getBigDecimal("total");
-            }
-            try (PreparedStatement ps = cn.prepareStatement(sqlCa);
-                 ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) ca = rs.getBigDecimal("total");
-            }
-
-            BigDecimal solde = recettes.subtract(charges);
-            lblRecettesValue.setText(formatMoney(recettes));
-            lblChargesValue.setText(formatMoney(charges));
-            lblSoldeValue.setText(formatMoney(solde));
-            lblSoldeValue.setForeground(solde.compareTo(BigDecimal.ZERO) < 0
-                    ? new Color(220, 38, 38)
-                    : new Color(5, 150, 105));
-            lblCaValue.setText(formatMoney(ca));
-        } catch (SQLException ex) {
-            showError("Erreur lors du calcul des indicateurs : " + ex.getMessage());
+        try {
+            verifierAccesFinancesSiSessionActive();
+        } catch (SecurityException ex) {
+            showWarning(ex.getMessage());
+            return;
         }
+
+        Supplier<DashboardKpis> calculKpis = () -> {
+            String sqlRecettes = "SELECT COALESCE(SUM(montant), 0) AS total FROM paiements";
+            String sqlCharges = "SELECT COALESCE(SUM(montant), 0) AS total FROM charges";
+            String sqlCa = "SELECT COALESCE(SUM(montant_net), 0) AS total FROM factures WHERE COALESCE(statut, '') <> 'ANNULEE'";
+
+            BigDecimal recettes = MontantsFacturationRules.ZERO_MONETAIRE;
+            BigDecimal charges = MontantsFacturationRules.ZERO_MONETAIRE;
+            BigDecimal ca = MontantsFacturationRules.ZERO_MONETAIRE;
+
+            try (Connection cn = connectionSupplier.get()) {
+                try (PreparedStatement ps = cn.prepareStatement(sqlRecettes);
+                     ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        recettes = MontantsFacturationRules.arrondirMad(rs.getBigDecimal("total"));
+                    }
+                }
+                try (PreparedStatement ps = cn.prepareStatement(sqlCharges);
+                     ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        charges = MontantsFacturationRules.arrondirMad(rs.getBigDecimal("total"));
+                    }
+                }
+                try (PreparedStatement ps = cn.prepareStatement(sqlCa);
+                     ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        ca = MontantsFacturationRules.arrondirMad(rs.getBigDecimal("total"));
+                    }
+                }
+                BigDecimal solde = MontantsFacturationRules.calculerSoldeNet(recettes, charges);
+                return new DashboardKpis(recettes, charges, solde, ca);
+            } catch (Exception ex) {
+                throw BillingSecurityGuard.traduireErreurTechnique("Calcul des indicateurs financiers", ex);
+            }
+        };
+
+        if (billingFacade != null) {
+            billingFacade.mesurerDashboard("Chargement KPI Tableau de Bord", calculKpis);
+        }
+
+        BillingSwingWorkerHelper.executerEnArrierePlan(
+                this,
+                btnRecalculer,
+                calculKpis,
+                kpis -> {
+                    lblRecettesValue.setText(formatMoney(kpis.recettes()));
+                    lblChargesValue.setText(formatMoney(kpis.charges()));
+                    lblSoldeValue.setText(formatMoney(kpis.solde()));
+                    lblSoldeValue.setForeground(kpis.solde().compareTo(BigDecimal.ZERO) < 0
+                            ? new Color(220, 38, 38)
+                            : new Color(5, 150, 105));
+                    lblCaValue.setText(formatMoney(kpis.ca()));
+                }
+        );
     }
 
     // ==================== HELPERS UI ====================
