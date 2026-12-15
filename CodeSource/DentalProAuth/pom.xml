@@ -1,10 +1,40 @@
+<<<<<<< HEAD
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+=======
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>ma.dentalPro</groupId>
   <artifactId>DentalPro-Auth</artifactId>
   <version>1.0-SNAPSHOT</version>
+<<<<<<< HEAD
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>27</maven.compiler.release>
+    <java.version>27</java.version>
+    <lombok.version>1.18.48</lombok.version>
+    <javafx.version>27.0.1.1</javafx.version>
+  </properties>
+
+  <dependencies>
+
+    <!-- MySQL -->
+    <dependency>
+      <groupId>com.mysql</groupId>
+      <artifactId>mysql-connector-j</artifactId>
+      <version>8.0.33</version>
+    </dependency>
+
+    <!-- Lombok -->
+=======
   <packaging>jar</packaging>
 
   <name>DentalPro-Auth</name>
@@ -48,6 +78,7 @@
       Lombok génère notamment les getters, setters et constructeurs à la compilation.
       Le scope "provided" empêche son inclusion dans le JAR produit.
     -->
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
     <dependency>
       <groupId>org.projectlombok</groupId>
       <artifactId>lombok</artifactId>
@@ -55,12 +86,68 @@
       <scope>provided</scope>
     </dependency>
 
+<<<<<<< HEAD
+    <!-- CalendarFX -->
+    <dependency>
+      <groupId>com.calendarfx</groupId>
+      <artifactId>view</artifactId>
+      <version>11.12.5</version>
+    </dependency>
+
+    <!-- BCrypt -->
+=======
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
     <dependency>
       <groupId>org.mindrot</groupId>
       <artifactId>jbcrypt</artifactId>
       <version>0.4</version>
     </dependency>
 
+<<<<<<< HEAD
+    <!-- JavaFX Controls -->
+    <dependency>
+      <groupId>org.openjfx</groupId>
+      <artifactId>javafx-controls</artifactId>
+      <version>${javafx.version}</version>
+      <classifier>win</classifier>
+    </dependency>
+
+    <!-- JavaFX Graphics -->
+    <dependency>
+      <groupId>org.openjfx</groupId>
+      <artifactId>javafx-graphics</artifactId>
+      <version>${javafx.version}</version>
+      <classifier>win</classifier>
+    </dependency>
+
+    <!-- JavaFX Swing integration -->
+    <dependency>
+      <groupId>org.openjfx</groupId>
+      <artifactId>javafx-swing</artifactId>
+      <version>${javafx.version}</version>
+      <classifier>win</classifier>
+    </dependency>
+
+    <!-- H2 Database -->
+    <dependency>
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
+      <version>2.3.232</version>
+    </dependency>
+
+  </dependencies>
+
+  <build>
+    <plugins>
+
+      <!-- Maven Compiler -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.1</version>
+        <configuration>
+          <release>${maven.compiler.release}</release>
+=======
   </dependencies>
 
   <build>
@@ -88,6 +175,7 @@
           <release>${maven.compiler.release}</release>
 
           <!-- Lombok doit être déclaré comme processeur d'annotations depuis le JDK 23. -->
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
           <annotationProcessorPaths>
             <path>
               <groupId>org.projectlombok</groupId>
@@ -97,6 +185,14 @@
           </annotationProcessorPaths>
         </configuration>
       </plugin>
+<<<<<<< HEAD
+
+      <!-- Maven Shade: executable JAR -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.6.0</version>
+=======
       <!--
         Construit un JAR exécutable autonome contenant les dépendances
         d'exécution et déclare la classe principale dans MANIFEST.MF.
@@ -105,6 +201,7 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-shade-plugin</artifactId>
         <version>${maven.shade.plugin.version}</version>
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
         <executions>
           <execution>
             <phase>package</phase>
@@ -112,16 +209,33 @@
               <goal>shade</goal>
             </goals>
             <configuration>
+<<<<<<< HEAD
+              <transformers>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                  <mainClass>ma.dentalPro.ui.Main</mainClass>
+=======
               <createDependencyReducedPom>false</createDependencyReducedPom>
               <transformers>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                   <mainClass>ma.dentalPro.App</mainClass>
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
                 </transformer>
               </transformers>
             </configuration>
           </execution>
         </executions>
       </plugin>
+<<<<<<< HEAD
+
+      <!-- Java version verification -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <version>3.5.0</version>
+        <executions>
+          <execution>
+            <id>enforce-java</id>
+=======
       <!-- Copie la configuration modifiable à côté du JAR produit. -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -157,21 +271,35 @@
         <executions>
           <execution>
             <id>verifier-jdk-27</id>
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
             <goals>
               <goal>enforce</goal>
             </goals>
             <configuration>
               <rules>
+<<<<<<< HEAD
+                <requireJavaVersion>
+                  <version>[27,28)</version>
+=======
                 <!-- [27,28) accepte toutes les distributions du JDK 27, mais aucune autre version. -->
                 <requireJavaVersion>
                   <version>[27,28)</version>
                   <message>DentalPro doit être construit avec le JDK 27.</message>
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
                 </requireJavaVersion>
               </rules>
             </configuration>
           </execution>
         </executions>
       </plugin>
+<<<<<<< HEAD
+
+    </plugins>
+  </build>
+
+</project>
+=======
     </plugins>
   </build>
 </project>
+>>>>>>> 5a750d599c03c6af8a1d381523c14a17a381fd8e
