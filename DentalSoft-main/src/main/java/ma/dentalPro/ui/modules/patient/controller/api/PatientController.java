@@ -31,8 +31,6 @@ public interface PatientController {
 
     PatientDetailsDto update(PatientUpdateRequest request);
 
-    boolean delete(Long idPatient);
-
     PatientDetailsDto archive(Long idPatient);
 
     PatientDetailsDto unarchive(Long idPatient);

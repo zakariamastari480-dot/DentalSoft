@@ -70,17 +70,23 @@ public class PatientServiceImpl implements PatientService {
         });
     }
 
-    @Override public boolean deleteById(Long patientId) {
-        requireId(patientId, "L'identifiant du patient est obligatoire");
-        return patientRepo.deleteById(patientId);
-    }
-
     @Override public PatientDetailsDto archiver(Long patientId) {
         return changerArchivage(patientId, true);
     }
 
     @Override public PatientDetailsDto desarchiver(Long patientId) {
         return changerArchivage(patientId, false);
+    }
+
+    @Override public boolean peutPrendreRendezVous(Long patientId) {
+        return !requireExistingPatient(patientId).isArchive();
+    }
+
+    @Override public void verifierPeutPrendreRendezVous(Long patientId) {
+        if (!peutPrendreRendezVous(patientId)) {
+            throw new ServiceException("Ce patient est archivé : aucun nouveau rendez-vous "
+                    + "ne peut lui être attribué (RG-04)");
+        }
     }
 
     private PatientDetailsDto changerArchivage(Long patientId, boolean archive) {

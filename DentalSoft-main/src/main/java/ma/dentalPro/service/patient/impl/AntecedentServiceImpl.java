@@ -93,6 +93,7 @@ public class AntecedentServiceImpl implements AntecedentService {
         return items.stream().map(this::sansDonneesCliniques).toList();
     }
 
+    /** BF-13 + RG-04 : réservé au médecin, refusé si le patient est archivé. */
     @Override public boolean updateDossierAntecedent(DossierAntecedentUpdateRequest request) {
         accessControl.requireClinicalAccess("modification du niveau de risque et du commentaire");
         if (request == null || request.id() == null) {
@@ -105,10 +106,16 @@ public class AntecedentServiceImpl implements AntecedentService {
         if (commentaire.length() > 2000) {
             throw new ServiceException("Le commentaire ne doit pas dépasser 2000 caractères");
         }
+        var patientId = antecedentRepo.findPatientIdByDossierAntecedent(request.id());
+        if (patientId == null) {
+            throw new ServiceException("Antécédent du dossier introuvable : " + request.id());
+        }
+        refuserSiArchive(patientId);
         return antecedentRepo.updateDossierAntecedent(
                 request.id(), request.niveauRisque(), commentaire.isEmpty() ? null : commentaire);
     }
 
+    /** BF-13 + RG-04 : réservé au médecin, refusé si le patient est archivé. */
     @Override public boolean addDossierAntecedent(DossierAntecedentAddRequest request) {
         accessControl.requireClinicalAccess("ajout d'un antécédent au dossier");
         if (request == null) throw new ServiceException("La demande d'ajout est obligatoire");
@@ -117,6 +124,7 @@ public class AntecedentServiceImpl implements AntecedentService {
         if (request.niveauRisque() == null) {
             throw new ServiceException("Le niveau de risque est obligatoire");
         }
+        refuserSiArchive(request.idPatient());
         var antecedent = antecedentRepo.findById(request.idAntecedent());
         if (antecedent == null || !antecedent.isActif()) {
             throw new ServiceException("Antécédent actif introuvable : " + request.idAntecedent());
@@ -133,6 +141,13 @@ public class AntecedentServiceImpl implements AntecedentService {
                     + "le patient n'a pas de dossier médical");
         }
         return true;
+    }
+
+    private void refuserSiArchive(Long patientId) {
+        if (antecedentRepo.isPatientArchived(patientId)) {
+            throw new ServiceException(
+                    "Ce patient est archivé : désarchivez-le avant de modifier ses antécédents");
+        }
     }
 
     private DossierAntecedentDto sansDonneesCliniques(DossierAntecedentDto item) {

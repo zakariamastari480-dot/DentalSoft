@@ -40,4 +40,10 @@ public interface AntecedentRepo extends CrudRepo<Antecedent, Long> {
     /** Met à jour niveau de risque et commentaire d'une ligne dossier_antecedents. */
     boolean updateDossierAntecedent(Long idDossierAntecedent, NiveauRisque niveauRisque,
                                     String commentairePatient);
+
+    /** Patient propriétaire d'une ligne dossier_antecedents, ou null si la ligne n'existe pas. */
+    Long findPatientIdByDossierAntecedent(Long idDossierAntecedent);
+
+    /** Vrai si le patient est archivé ; faux s'il est actif ou introuvable. */
+    boolean isPatientArchived(Long idPatient);
 }

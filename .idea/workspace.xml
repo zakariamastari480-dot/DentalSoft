@@ -4,7 +4,19 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="172c4916-11ca-4f2a-889b-9643f9a9f96d" name="Changes" comment="" />
+    <list default="true" id="172c4916-11ca-4f2a-889b-9643f9a9f96d" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/DentalSoft-main/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/DentalSoft-main/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/DentalSoft-main/src/main/java/ma/dentalPro/repository/api/patient/AntecedentRepo.java" beforeDir="false" afterPath="$PROJECT_DIR$/DentalSoft-main/src/main/java/ma/dentalPro/repository/api/patient/AntecedentRepo.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/DentalSoft-main/src/main/java/ma/dentalPro/repository/mySql/patient/AntecedentRepoImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/DentalSoft-main/src/main/java/ma/dentalPro/repository/mySql/patient/AntecedentRepoImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/DentalSoft-main/src/main/java/ma/dentalPro/service/patient/api/PatientService.java" beforeDir="false" afterPath="$PROJECT_DIR$/DentalSoft-main/src/main/java/ma/dentalPro/service/patient/api/PatientService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/DentalSoft-main/src/main/java/ma/dentalPro/service/patient/impl/AntecedentServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/DentalSoft-main/src/main/java/ma/dentalPro/service/patient/impl/AntecedentServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/DentalSoft-main/src/main/java/ma/dentalPro/service/patient/impl/PatientServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/DentalSoft-main/src/main/java/ma/dentalPro/service/patient/impl/PatientServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/DentalSoft-main/src/main/java/ma/dentalPro/ui/modules/patient/controller/api/PatientController.java" beforeDir="false" afterPath="$PROJECT_DIR$/DentalSoft-main/src/main/java/ma/dentalPro/ui/modules/patient/controller/api/PatientController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/DentalSoft-main/src/main/java/ma/dentalPro/ui/modules/patient/controller/impl/PatientControllerImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/DentalSoft-main/src/main/java/ma/dentalPro/ui/modules/patient/controller/impl/PatientControllerImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/DentalSoft-main/src/main/java/ma/dentalPro/ui/modules/patient/view/PatientWorkspaceFrame.java" beforeDir="false" afterPath="$PROJECT_DIR$/DentalSoft-main/src/main/java/ma/dentalPro/ui/modules/patient/view/PatientWorkspaceFrame.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/DentalSoft-main/src/main/resources/README.md" beforeDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -21,6 +33,11 @@
     </option>
   </component>
   <component name="Git.Settings">
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="master" />
+      </map>
+    </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
   <component name="GitHubPullRequestSearchHistory">{
@@ -29,31 +46,31 @@
     &quot;assignee&quot;: &quot;hind428&quot;
   }
 }</component>
-  <component name="GithubPullRequestsUISettings">{
-  &quot;selectedUrlAndAccountId&quot;: {
-    &quot;url&quot;: &quot;https://github.com/zakariamastari480-dot/DentalSoft.git&quot;,
-    &quot;accountId&quot;: &quot;ca2053fe-6c4b-4ff8-8fc6-2fda08d81d5f&quot;
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/hind428/DentalSoft-main.git",
+    "accountId": "ca2053fe-6c4b-4ff8-8fc6-2fda08d81d5f"
   }
-}</component>
+}]]></component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0" />
-      <entry key="S2" value="1.0" />
-      <entry key="S5" value="1.0" />
-      <entry key="S10" value="1.0" />
-      <entry key="S30" value="1.000000003363672" />
-      <entry key="S60" value="1.0002459978586207" />
-      <entry key="M2" value="1.0665386079468921" />
-      <entry key="M5" value="2.9159588788180404" />
-      <entry key="M10" value="6.872570074160599" />
-      <entry key="M15" value="9.530530773156194" />
-      <entry key="M30" value="13.391507756880706" />
-      <entry key="H1" value="15.93476170341346" />
-      <entry key="H2" value="17.395905003125208" />
-      <entry key="H4" value="18.179240011394842" />
-      <entry key="D1" value="18.860532866264762" />
-      <entry key="W1" value="18.980009644229682" />
+      <entry key="MS100" value="1.061979337425007" />
+      <entry key="MS500" value="2.0162340024984715" />
+      <entry key="S2" value="4.338797743141706" />
+      <entry key="S5" value="5.679963839070325" />
+      <entry key="S10" value="6.286437090972264" />
+      <entry key="S30" value="6.748985084450369" />
+      <entry key="S60" value="6.872998364124065" />
+      <entry key="M2" value="7.0012659612299535" />
+      <entry key="M5" value="8.876172506967198" />
+      <entry key="M10" value="12.838105610819914" />
+      <entry key="M15" value="15.501025681301194" />
+      <entry key="M30" value="19.372011313226235" />
+      <entry key="H1" value="21.92345052165101" />
+      <entry key="H2" value="23.38980035522404" />
+      <entry key="H4" value="24.17606730372768" />
+      <entry key="D1" value="24.859986630319707" />
+      <entry key="W1" value="24.979931173309275" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -75,23 +92,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.802051790511368E-5" />
-      <entry key="MS500" value="0.11250024122418902" />
-      <entry key="S2" value="0.5791464030973216" />
-      <entry key="S5" value="0.8037395610574823" />
-      <entry key="S10" value="0.8965152319160463" />
-      <entry key="S30" value="0.9642416626412745" />
-      <entry key="S60" value="0.9822039246464447" />
-      <entry key="M2" value="1.0574567275291773" />
-      <entry key="M5" value="2.9120958948809235" />
-      <entry key="M10" value="6.870401451380115" />
-      <entry key="M15" value="9.528979237670843" />
-      <entry key="M30" value="13.390655255058213" />
-      <entry key="H1" value="15.934310198330135" />
-      <entry key="H2" value="17.395671998384746" />
-      <entry key="H4" value="18.17912156531694" />
-      <entry key="D1" value="18.8605128435247" />
-      <entry key="W1" value="18.980006776780584" />
+      <entry key="MS100" value="0.9772152446922839" />
+      <entry key="MS500" value="1.968239801113445" />
+      <entry key="S2" value="4.161759899248549" />
+      <entry key="S5" value="5.529753986951611" />
+      <entry key="S10" value="6.189242057573438" />
+      <entry key="S30" value="6.710446900994938" />
+      <entry key="S60" value="6.852870842866514" />
+      <entry key="M2" value="6.990960800372506" />
+      <entry key="M5" value="8.87177739443361" />
+      <entry key="M10" value="12.835663901846212" />
+      <entry key="M15" value="15.49929039592237" />
+      <entry key="M30" value="19.371065988704256" />
+      <entry key="H1" value="21.922952336483576" />
+      <entry key="H2" value="23.389543937704815" />
+      <entry key="H4" value="24.17593713225776" />
+      <entry key="D1" value="24.859964650632396" />
+      <entry key="W1" value="24.97992802622875" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -111,7 +128,7 @@
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
     "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
-    "git-widget-placeholder": "master",
+    "git-widget-placeholder": "hind-br",
     "junie.onboarding.icon.badge.shown": "true",
     "kotlin-language-version-configured": "true",
     "last_opened_file_path": "C:/Users/PC/Downloads/DentalSoft-main",

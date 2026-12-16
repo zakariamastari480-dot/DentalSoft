@@ -113,11 +113,6 @@ public class PatientControllerImpl implements PatientController {
     }
 
     @Override
-    public boolean delete(Long idPatient) {
-        return service.deleteById(idPatient);
-    }
-
-    @Override
     public List<PatientSummaryDto> findByNomLike(String nom) {
         return service.findByNomLike(nom);
     }

@@ -297,6 +297,48 @@ public class AntecedentRepoImpl implements AntecedentRepo {
         return true;
     }
 
+    @Override
+    public Long findPatientIdByDossierAntecedent(Long idDossierAntecedent) {
+        if (idDossierAntecedent == null) return null;
+        PreparedStatement statement = null;
+        ResultSet resultSet = null;
+        try {
+            statement = JdbcUtil.prepareStatement(connection, """
+                    SELECT d.id_patient
+                    FROM dossier_antecedents da
+                    JOIN dossiers_medicaux d ON d.id_dossier = da.id_dossier
+                    WHERE da.id_dossier_antecedent = ?
+                    """, false, idDossierAntecedent);
+            resultSet = statement.executeQuery();
+            return resultSet.next() ? resultSet.getLong(1) : null;
+        } catch (SQLException e) {
+            throw JdbcUtil.dataAccessException(
+                    "Erreur pendant la recherche du patient de l'antécédent du dossier", e);
+        } finally {
+            JdbcUtil.closeResource(resultSet);
+            JdbcUtil.closeResource(statement);
+        }
+    }
+
+    @Override
+    public boolean isPatientArchived(Long idPatient) {
+        if (idPatient == null) return false;
+        PreparedStatement statement = null;
+        ResultSet resultSet = null;
+        try {
+            statement = JdbcUtil.prepareStatement(connection,
+                    "SELECT archive FROM patients WHERE id_patient = ?", false, idPatient);
+            resultSet = statement.executeQuery();
+            return resultSet.next() && resultSet.getBoolean(1);
+        } catch (SQLException e) {
+            throw JdbcUtil.dataAccessException(
+                    "Erreur pendant la lecture de l'état d'archivage du patient", e);
+        } finally {
+            JdbcUtil.closeResource(resultSet);
+            JdbcUtil.closeResource(statement);
+        }
+    }
+
     private List<Antecedent> find(String sql, Object... parameters) {
         var antecedents = new ArrayList<Antecedent>();
         PreparedStatement statement = null;

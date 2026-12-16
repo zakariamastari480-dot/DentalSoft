@@ -22,13 +22,20 @@ public interface PatientService {
 
     PatientDetailsDto update(PatientUpdateRequest request);
 
-    boolean deleteById(Long idPatient);
-
     /** BF-10 / RG-04 : archive le patient sans supprimer son dossier. */
     PatientDetailsDto archiver(Long idPatient);
 
     /** Réactive un patient archivé. */
     PatientDetailsDto desarchiver(Long idPatient);
+
+    /** RG-04 : un patient archivé reste consultable mais ne peut plus recevoir de nouveau rendez-vous. */
+    boolean peutPrendreRendezVous(Long idPatient);
+
+    /**
+     * RG-04 : à appeler avant toute création de rendez-vous (module RDV).
+     * Lève une {@code ServiceException} si le patient est archivé ou introuvable.
+     */
+    void verifierPeutPrendreRendezVous(Long idPatient);
 
     List<PatientSummaryDto> findByNomLike(String nom);
 

@@ -11,6 +11,7 @@ import ma.dentalPro.dto.patient.response.MutuelleDto;
 import ma.dentalPro.dto.patient.response.PatientPageDto;
 import ma.dentalPro.dto.security.authentication.UserPrincipal;
 import ma.dentalPro.service.security.authentication.api.AuthService;
+import ma.dentalPro.service.shared.security.AccessControl;
 import ma.dentalPro.ui.modules.authentication.controller.api.LoginController;
 import ma.dentalPro.ui.modules.authentication.view.CurrentUserProfilePanel;
 import ma.dentalPro.ui.modules.patient.controller.api.PatientController;
@@ -20,7 +21,7 @@ import ma.dentalPro.ui.view.palette.layout.AppFooter;
 import ma.dentalPro.ui.view.palette.layout.AppHeader;
 import ma.dentalPro.ui.view.palette.layout.AppSidebar;
 import ma.dentalPro.ui.view.palette.layout.ContextSidebar;
-import ma.dentalPro.service.shared.security.AccessControl;
+
 /**
  * Shell plein écran de DentalPro. Le header, les barres latérales et le footer
  * restent fixes tandis que la page métier centrale est remplacée.
@@ -168,8 +169,7 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
     @Override public void showMedicalRecord(long patientId) {
         var patient = controller.findById(patientId);
         var antecedents = controller.getDossierAntecedents(patientId);
-        var cliniqueAutorise = ApplicationContext.getInstance()
-                .getBean(AccessControl.class).canAccessClinicalData();
+        var cliniqueAutorise = cliniqueAutorise();
         java.util.function.Consumer<DossierAntecedentDto> modifier =
                 cliniqueAutorise ? item -> editDossierAntecedent(patientId, item) : null;
         Runnable ajouter =
@@ -179,6 +179,11 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
                 modifier, ajouter,
                 buildExtraTabs(patientId, patient.archive())));
         configureBackContext();
+    }
+
+    /** Médecin et administrateur : accès complet aux données cliniques ; secrétaire : non. */
+    private boolean cliniqueAutorise() {
+        return ApplicationContext.getInstance().getBean(AccessControl.class).canAccessClinicalData();
     }
 
     /** Onglets « Documents et radios » (tous les rôles) et « Historique » (médecin et secrétaire). */
@@ -206,17 +211,27 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
             return;
         }
         DossierAntecedentAddDialog.show(this, disponibles, (idAntecedent, niveau, commentaire) -> {
-            controller.addDossierAntecedent(
-                    new DossierAntecedentAddRequest(patientId, idAntecedent, niveau, commentaire));
-            showMedicalRecord(patientId);
+            try {
+                controller.addDossierAntecedent(
+                        new DossierAntecedentAddRequest(patientId, idAntecedent, niveau, commentaire));
+                showMedicalRecord(patientId);
+            } catch (RuntimeException exception) {
+                Alert.error(this, errorMessage(exception,
+                        "Impossible d'ajouter cet antécédent au dossier."));
+            }
         });
     }
 
     private void editDossierAntecedent(long patientId,
                                        ma.dentalPro.dto.patient.response.DossierAntecedentDto item) {
         DossierAntecedentFormDialog.show(this, item, request -> {
-            controller.updateDossierAntecedent(request);
-            showMedicalRecord(patientId);
+            try {
+                controller.updateDossierAntecedent(request);
+                showMedicalRecord(patientId);
+            } catch (RuntimeException exception) {
+                Alert.error(this, errorMessage(exception,
+                        "Impossible de modifier cet antécédent du dossier."));
+            }
         });
     }
 
@@ -254,18 +269,36 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
                 return controller.getAllAntecedents();
             }
             @Override public void add() {
-                AntecedentFormDialog.show(PatientWorkspaceFrame.this, null,
-                        item -> { controller.saveAntecedent(item); showAntecedents(); });
+                AntecedentFormDialog.show(PatientWorkspaceFrame.this, null, item -> {
+                    try {
+                        controller.saveAntecedent(item);
+                        showAntecedents();
+                    } catch (RuntimeException exception) {
+                        Alert.error(PatientWorkspaceFrame.this, errorMessage(exception,
+                                "Impossible d'ajouter cet antécédent."));
+                    }
+                });
             }
             @Override public void edit(AntecedentDto item) {
-                AntecedentFormDialog.show(PatientWorkspaceFrame.this, item,
-                        updated -> { controller.updateAntecedent(updated); showAntecedents(); });
+                AntecedentFormDialog.show(PatientWorkspaceFrame.this, item, updated -> {
+                    try {
+                        controller.updateAntecedent(updated);
+                        showAntecedents();
+                    } catch (RuntimeException exception) {
+                        Alert.error(PatientWorkspaceFrame.this, errorMessage(exception,
+                                "Impossible de modifier cet antécédent."));
+                    }
+                });
             }
             @Override public void delete(AntecedentDto item) {
-                if (Alert.confirm(PatientWorkspaceFrame.this,
-                        "Supprimer l'antécédent « " + item.libelle() + " » ?")) {
+                if (!Alert.confirm(PatientWorkspaceFrame.this,
+                        "Supprimer l'antécédent « " + item.libelle() + " » ?")) return;
+                try {
                     controller.deleteAntecedent(item.id());
                     showAntecedents();
+                } catch (RuntimeException exception) {
+                    Alert.error(PatientWorkspaceFrame.this, errorMessage(exception,
+                            "Impossible de supprimer cet antécédent."));
                 }
             }
             @Override public void back() { showPatients(); }
@@ -335,7 +368,12 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
         antecedents.addActionListener(e -> showAntecedents());
         mutuelles.addActionListener(e -> showMutuelles());
         refresh.addActionListener(e -> patientsView.refresh());
-        contextSidebar.setActions(add, antecedents, mutuelles, refresh);
+        if (cliniqueAutorise()) {
+            contextSidebar.setActions(add, antecedents, mutuelles, refresh);
+        } else {
+            // la secrétaire ne gère pas le référentiel des antécédents (BF-12)
+            contextSidebar.setActions(add, mutuelles, refresh);
+        }
         contextSidebar.setVisible(true);
     }
 
