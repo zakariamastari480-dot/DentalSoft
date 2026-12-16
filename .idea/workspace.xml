@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="172c4916-11ca-4f2a-889b-9643f9a9f96d" name="Changes" comment="" />
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Interface" />
+        <option value="Enum" />
+        <option value="Record" />
+        <option value="Class" />
+      </list>
+    </option>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;hind428&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/zakariamastari480-dot/DentalSoft.git&quot;,
+    &quot;accountId&quot;: &quot;ca2053fe-6c4b-4ff8-8fc6-2fda08d81d5f&quot;
+  }
+}</component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0" />
+      <entry key="S2" value="1.0" />
+      <entry key="S5" value="1.0" />
+      <entry key="S10" value="1.0" />
+      <entry key="S30" value="1.000000003363672" />
+      <entry key="S60" value="1.0002459978586207" />
+      <entry key="M2" value="1.0665386079468921" />
+      <entry key="M5" value="2.9159588788180404" />
+      <entry key="M10" value="6.872570074160599" />
+      <entry key="M15" value="9.530530773156194" />
+      <entry key="M30" value="13.391507756880706" />
+      <entry key="H1" value="15.93476170341346" />
+      <entry key="H2" value="17.395905003125208" />
+      <entry key="H4" value="18.179240011394842" />
+      <entry key="D1" value="18.860532866264762" />
+      <entry key="W1" value="18.980009644229682" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="0.0" />
+      <entry key="S60" value="0.0" />
+      <entry key="M2" value="0.0" />
+      <entry key="M5" value="0.0" />
+      <entry key="M10" value="0.0" />
+      <entry key="M15" value="0.0" />
+      <entry key="M30" value="0.0" />
+      <entry key="H1" value="0.0" />
+      <entry key="H2" value="0.0" />
+      <entry key="H4" value="0.0" />
+      <entry key="D1" value="0.0" />
+      <entry key="W1" value="0.0" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="1.802051790511368E-5" />
+      <entry key="MS500" value="0.11250024122418902" />
+      <entry key="S2" value="0.5791464030973216" />
+      <entry key="S5" value="0.8037395610574823" />
+      <entry key="S10" value="0.8965152319160463" />
+      <entry key="S30" value="0.9642416626412745" />
+      <entry key="S60" value="0.9822039246464447" />
+      <entry key="M2" value="1.0574567275291773" />
+      <entry key="M5" value="2.9120958948809235" />
+      <entry key="M10" value="6.870401451380115" />
+      <entry key="M15" value="9.528979237670843" />
+      <entry key="M30" value="13.390655255058213" />
+      <entry key="H1" value="15.934310198330135" />
+      <entry key="H2" value="17.395671998384746" />
+      <entry key="H4" value="18.17912156531694" />
+      <entry key="D1" value="18.8605128435247" />
+      <entry key="W1" value="18.980006776780584" />
+    </decayedShown>
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;customColor&quot;: &quot;&quot;,
+  &quot;associatedIndex&quot;: 7
+}</component>
+  <component name="ProjectId" id="3NHEpj8uP8auDnH8vuDYIoWNiDe" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Application.App.executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
+    "git-widget-placeholder": "master",
+    "junie.onboarding.icon.badge.shown": "true",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "C:/Users/PC/Downloads/DentalSoft-main",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.jshint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.jshint": "",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "reference.projectsettings.compiler.annotationProcessors",
+    "to.speed.mode.migration.done": "true"
+  }
+}]]></component>
+  <component name="RecentsManager">
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\PC\Downloads\DentalSoft-main\DentalSoft-main\src\main\java\ma\dentalPro\shared\storage" />
+      <recent name="C:\Users\PC\Downloads\DentalSoft-main\src\main\java\ma\dentalPro\ui\modules\patient\view" />
+      <recent name="C:\Users\PC\Downloads\DentalSoft-main\src\main\java\ma\dentalPro\repository\api\patient" />
+      <recent name="C:\Users\PC\Downloads\DentalSoft-main\src\main\java\ma\dentalPro\dto\patient\request" />
+      <recent name="C:\Users\PC\Downloads\DentalSoft-main\src\main\java\ma\dentalPro\ui\modules\patient\model" />
+    </key>
+  </component>
+  <component name="RunManager">
+    <configuration name="App" type="Application" factoryName="Application" temporary="true" nameIsGenerated="true">
+      <option name="MAIN_CLASS_NAME" value="ma.dentalPro.App" />
+      <module name="DentalPro-Auth" />
+      <option name="VM_PARAMETERS" value="-Ddentalpro.config=C:\Users\PC\Downloads\DentalSoft-main\DentalSoft-main\src\main\resources\application.properties" />
+      <extension name="coverage">
+        <pattern>
+          <option name="PATTERN" value="ma.dentalPro.*" />
+          <option name="ENABLED" value="true" />
+        </pattern>
+      </extension>
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <recent_temporary>
+      <list>
+        <item itemvalue="Application.App" />
+      </list>
+    </recent_temporary>
+  </component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-jdk-30f59d01ecdd-a203e0a19954-intellij.indexing.shared.core-IU-262.10968.63" />
+        <option value="bundled-js-predefined-d6986cc7102b-4abd2a77f808-JavaScript-IU-262.10968.63" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="172c4916-11ca-4f2a-889b-9643f9a9f96d" name="Changes" comment="" />
+      <created>1796895779503</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1796895779503</updated>
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="XDebuggerManager">
+    <breakpoint-manager>
+      <breakpoints>
+        <line-breakpoint enabled="true" type="java-line">
+          <url>file://$PROJECT_DIR$/src/main/java/ma/dentalPro/repository/mySql/patient/AntecedentRepoImpl.java</url>
+          <line>98</line>
+          <option name="timeStamp" value="1" />
+        </line-breakpoint>
+      </breakpoints>
+    </breakpoint-manager>
+  </component>
+  <component name="XSLT-Support.FileAssociations.UIState">
+    <expand />
+    <select />
+  </component>
+</project>
