@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="DataSourcePerFileMappings">
+    <file url="file://$PROJECT_DIR$/DentalSoft-main/src/main/java/ma/dentalPro/repository/mySql/FournisseurRepositoryImpl.java" value="9dd72a27-6c9e-4911-863f-136b7e26fce3" />
+    <file url="file://$PROJECT_DIR$/DentalSoft-main/src/main/resources/db/schema.sql" value="9dd72a27-6c9e-4911-863f-136b7e26fce3" />
+  </component>
+</project>
