@@ -2,7 +2,8 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/DentalSoft-main.iml" filepath="$PROJECT_DIR$/.idea/DentalSoft-main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/DentalSoft-main/CodeSource/CodeSource.iml" filepath="$PROJECT_DIR$/DentalSoft-main/CodeSource/CodeSource.iml" />
+      <module fileurl="file://$PROJECT_DIR$/DentalSoft-main/src/DentalSoft-main.iml" filepath="$PROJECT_DIR$/DentalSoft-main/src/DentalSoft-main.iml" />
     </modules>
   </component>
 </project>

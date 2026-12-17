@@ -146,4 +146,4 @@ public class CertificatView extends JPanel {
     public JButton getBtnRefresh() { return btnRefresh; }
     public DefaultTableModel getTableModel() { return tableModel; }
     public JTable getTable() { return table; }
-}admin
+}
