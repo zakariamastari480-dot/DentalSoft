@@ -22,6 +22,28 @@ public class UserManagerDaoImpl implements UserManagerDao {
 
     public UserManagerDaoImpl(Connection connection) {
         this.connection = Objects.requireNonNull(connection, "connection est obligatoire");
+        ensureUserManagementColumns();
+    }
+
+    private void ensureUserManagementColumns() {
+        ensureColumn("utilisateurs", "id_cabinet", "BIGINT NULL DEFAULT 1");
+        ensureColumn("utilisateurs", "actif", "BOOLEAN NOT NULL DEFAULT TRUE");
+    }
+
+    private void ensureColumn(String table, String column, String definition) {
+        try {
+            var meta = connection.getMetaData();
+            try (ResultSet rs = meta.getColumns(connection.getCatalog(), null, table, column)) {
+                if (rs.next()) {
+                    return;
+                }
+            }
+            try (Statement st = connection.createStatement()) {
+                st.executeUpdate("ALTER TABLE dentalproauthdb." + table + " ADD COLUMN " + column + " " + definition);
+            }
+        } catch (SQLException ignored) {
+            // Tolérance si déjà présent ou géré par schema.sql
+        }
     }
 
     @Override

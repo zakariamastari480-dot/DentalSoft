@@ -19,6 +19,26 @@ public class RappelDaoImpl implements RappelDao {
 
     public RappelDaoImpl(Connection connection) {
         this.connection = Objects.requireNonNull(connection, "connection est obligatoire");
+        ensureTableExists();
+    }
+
+    private void ensureTableExists() {
+        String ddl = """
+                CREATE TABLE IF NOT EXISTS dentalproauthdb.rappels (
+                    id_rappel BIGINT NOT NULL AUTO_INCREMENT,
+                    id_rdv BIGINT NOT NULL,
+                    canal VARCHAR(30) NOT NULL,
+                    date_envoi DATETIME NOT NULL,
+                    envoye BOOLEAN NOT NULL DEFAULT FALSE,
+                    message VARCHAR(500) NOT NULL,
+                    CONSTRAINT pk_rappels PRIMARY KEY (id_rappel)
+                )
+                """;
+        try (Statement st = connection.createStatement()) {
+            st.executeUpdate(ddl);
+        } catch (SQLException ignored) {
+            // La table peut déjà exister ou être gérée par schema.sql
+        }
     }
 
     @Override
@@ -60,6 +80,25 @@ public class RappelDaoImpl implements RappelDao {
             }
         } catch (SQLException e) {
             throw new IllegalStateException("Erreur recherche rappel", e);
+        }
+    }
+
+    @Override
+    public List<Rappel> findAll() {
+        String sql = """
+                SELECT id_rappel, id_rdv, canal, date_envoi, envoye, message
+                FROM dentalproauthdb.rappels
+                ORDER BY date_envoi DESC, id_rappel DESC
+                """;
+        List<Rappel> list = new ArrayList<>();
+        try (PreparedStatement ps = connection.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                list.add(mapRow(rs));
+            }
+            return list;
+        } catch (SQLException e) {
+            throw new IllegalStateException("Erreur chargement de tous les rappels", e);
         }
     }
 

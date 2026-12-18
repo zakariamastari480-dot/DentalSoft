@@ -9,14 +9,26 @@ import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
+import ma.dentalPro.repository.api.cabinet.CabinetDao;
 import ma.dentalPro.repository.api.patient.AntecedentRepo;
 import ma.dentalPro.repository.api.patient.DossierMedicalRepo;
 import ma.dentalPro.repository.api.patient.PatientRepo;
 import ma.dentalPro.repository.api.rdv.IndisponibiliteDao;
+import ma.dentalPro.repository.api.rdv.RappelDao;
 import ma.dentalPro.repository.api.rdv.RdvDao;
 import ma.dentalPro.repository.api.security.RoleRepo;
+import ma.dentalPro.repository.api.security.UserManagerDao;
 import ma.dentalPro.repository.api.security.UserRepo;
+import ma.dentalPro.repository.jdbc.rdv.RappelDaoImpl;
+import ma.dentalPro.repository.jdbc.security.UserManagerDaoImpl;
+import ma.dentalPro.service.api.cabinet.CabinetService;
+import ma.dentalPro.service.api.rdv.RappelService;
 import ma.dentalPro.service.api.rdv.RdvService;
+import ma.dentalPro.service.api.security.UserManagerService;
+import ma.dentalPro.service.impl.cabinet.CabinetServiceImpl;
+import ma.dentalPro.service.impl.rdv.RappelServiceImpl;
+import ma.dentalPro.service.impl.rdv.RdvServiceImpl;
+import ma.dentalPro.service.impl.security.UserManagerServiceImpl;
 import ma.dentalPro.service.patient.api.AntecedentService;
 import ma.dentalPro.service.patient.api.DossierMedicalService;
 import ma.dentalPro.service.patient.api.PatientFormValidator;
@@ -25,6 +37,11 @@ import ma.dentalPro.service.patient.api.PatientService;
 import ma.dentalPro.service.security.authentication.api.AuthService;
 import ma.dentalPro.service.security.authentication.api.LoginFormValidator;
 import ma.dentalPro.service.security.authentication.api.PasswordEncoder;
+import ma.dentalPro.service.security.authentication.impl.AuthServiceImpl;
+import ma.dentalPro.service.security.authorization.api.AccessControlService;
+import ma.dentalPro.service.security.authorization.impl.AccessControlServiceImpl;
+import ma.dentalPro.service.security.session.api.SessionAccessApi;
+import ma.dentalPro.service.security.session.impl.SessionAccessApiImpl;
 import ma.dentalPro.service.shared.transaction.JdbcTransactionManager;
 import ma.dentalPro.ui.modules.authentication.controller.api.LoginController;
 import ma.dentalPro.ui.modules.patient.controller.api.PatientController;
@@ -70,6 +87,10 @@ public class ApplicationContext {
                     props, "dao.indisponibiliteDao", "ma.dentalPro.repository.mySql.rdv.IndisponibiliteDaoImpl");
             var rdvServiceClassName = optionalProperty(
                     props, "service.rdvService", "ma.dentalPro.service.impl.rdv.RdvServiceImpl");
+            var cabinetDaoClassName = optionalProperty(
+                    props, "dao.cabinetDao", "ma.dentalPro.repository.mySql.cabinet.CabinetDaoImpl");
+            var cabinetServiceClassName = optionalProperty(
+                    props, "service.cabinetService", "ma.dentalPro.service.impl.cabinet.CabinetServiceImpl");
 
             var cPatientRepo = Class.forName(patientRepoClassName);
             var cAntecedentRepo = Class.forName(antecedentRepoClassName);
@@ -127,15 +148,7 @@ public class ApplicationContext {
                     .newInstance(
                             repo, antecedentService, dossierMedicalService,
                             patientFormValidator, transactionManager);
-            PatientController controller = (PatientController) cPatientCtr
-                    .getDeclaredConstructor(
-                            PatientService.class,
-                            PatientRegistrationService.class,
-                            AntecedentService.class,
-                            DossierMedicalService.class)
-                    .newInstance(
-                            service, registrationService,
-                            antecedentService, dossierMedicalService);
+
             UserRepo userRepo = (UserRepo) cUserRepo
                     .getDeclaredConstructor(Connection.class)
                     .newInstance(connection);
@@ -155,6 +168,49 @@ public class ApplicationContext {
                             LoginFormValidator.class,
                             PasswordEncoder.class)
                     .newInstance(userRepo, roleRepo, validator, passwordEncoder);
+
+            AccessControlService accessControlService = new AccessControlServiceImpl();
+            SessionAccessApi sessionAccessApi = new SessionAccessApiImpl(authService);
+            UserManagerDao userManagerDao = new UserManagerDaoImpl(connection);
+            if (authService instanceof AuthServiceImpl authImpl) {
+                authImpl.setUserManagerDao(userManagerDao);
+            }
+            UserManagerService userManagerService = new UserManagerServiceImpl(
+                    userManagerDao, passwordEncoder, accessControlService);
+
+            var cRdvDao = Class.forName(rdvDaoClassName);
+            RdvDao rdvDao = instantiateWithConnectionOrDefault(cRdvDao, connection);
+
+            var cIndispoDao = Class.forName(indispoDaoClassName);
+            IndisponibiliteDao indispoDao = instantiateWithConnectionOrDefault(cIndispoDao, connection);
+
+            RdvService rdvService = new RdvServiceImpl(rdvDao, indispoDao, authService, accessControlService);
+
+            RappelDao rappelDao = new RappelDaoImpl(connection);
+            RappelService rappelService = new RappelServiceImpl(rappelDao, rdvDao, accessControlService);
+
+            CabinetDao cabinetDao = null;
+            CabinetService cabinetService = null;
+            try {
+                var cCabinetDao = Class.forName(cabinetDaoClassName);
+                cabinetDao = instantiateWithConnectionOrDefault(cCabinetDao, connection);
+                cabinetService = new CabinetServiceImpl(cabinetDao, authService, accessControlService);
+            } catch (Exception ignored) {
+                // Optionnel si CabinetDaoImpl n'est pas encore compilé
+            }
+
+            PatientController controller = (PatientController) cPatientCtr
+                    .getDeclaredConstructor(
+                            PatientService.class,
+                            PatientRegistrationService.class,
+                            AntecedentService.class,
+                            DossierMedicalService.class,
+                            RdvService.class)
+                    .newInstance(
+                            service, registrationService,
+                            antecedentService, dossierMedicalService,
+                            rdvService);
+
             LoginController loginController = (LoginController) cLoginController
                     .getDeclaredConstructor(
                             AuthService.class,
@@ -171,15 +227,28 @@ public class ApplicationContext {
             beansByClass.put(PatientRegistrationService.class, registrationService);
             beansByClass.put(JdbcTransactionManager.class, transactionManager);
             beansByClass.put(PatientFormValidator.class, patientFormValidator);
+            beansByClass.put(RdvDao.class, rdvDao);
+            beansByClass.put(IndisponibiliteDao.class, indispoDao);
+            beansByClass.put(RdvService.class, rdvService);
+            beansByClass.put(RappelDao.class, rappelDao);
+            beansByClass.put(RappelService.class, rappelService);
+            if (cabinetDao != null) {
+                beansByClass.put(CabinetDao.class, cabinetDao);
+            }
+            if (cabinetService != null) {
+                beansByClass.put(CabinetService.class, cabinetService);
+            }
             beansByClass.put(PatientController.class, controller);
             beansByClass.put(UserRepo.class, userRepo);
             beansByClass.put(RoleRepo.class, roleRepo);
+            beansByClass.put(UserManagerDao.class, userManagerDao);
+            beansByClass.put(UserManagerService.class, userManagerService);
+            beansByClass.put(AccessControlService.class, accessControlService);
+            beansByClass.put(SessionAccessApi.class, sessionAccessApi);
             beansByClass.put(LoginFormValidator.class, validator);
             beansByClass.put(PasswordEncoder.class, passwordEncoder);
             beansByClass.put(AuthService.class, authService);
             beansByClass.put(LoginController.class, loginController);
-
-            registerRdvBeans(rdvDaoClassName, indispoDaoClassName, rdvServiceClassName, connection);
 
             Runtime.getRuntime().addShutdownHook(new Thread(this::closeConnection));
 
@@ -200,31 +269,6 @@ public class ApplicationContext {
             var cause = rootCause(e);
             var message = cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage();
             failInitialization(message, cause);
-        }
-    }
-
-    private void registerRdvBeans(
-            String rdvDaoClassName,
-            String indispoDaoClassName,
-            String rdvServiceClassName,
-            Connection conn) {
-        try {
-            var cRdvDao = Class.forName(rdvDaoClassName);
-            RdvDao rdvDao = instantiateWithConnectionOrDefault(cRdvDao, conn);
-
-            var cIndispoDao = Class.forName(indispoDaoClassName);
-            IndisponibiliteDao indispoDao = instantiateWithConnectionOrDefault(cIndispoDao, conn);
-
-            var cRdvService = Class.forName(rdvServiceClassName);
-            RdvService rdvService = (RdvService) cRdvService
-                    .getDeclaredConstructor(RdvDao.class, IndisponibiliteDao.class)
-                    .newInstance(rdvDao, indispoDao);
-
-            beansByClass.put(RdvDao.class, rdvDao);
-            beansByClass.put(IndisponibiliteDao.class, indispoDao);
-            beansByClass.put(RdvService.class, rdvService);
-        } catch (Exception ex) {
-            System.err.println("Initialisation partielle du module RDV : " + ex.getMessage());
         }
     }
 

@@ -35,7 +35,7 @@ public class RappelServiceImpl implements RappelService {
         if (actor == null) {
             throw new AccessDeniedException("Session non authentifiée");
         }
-        accessControlService.checkRole(actor, RoleType.SECRETAIRE, RoleType.MEDECIN);
+        accessControlService.checkRole(actor, RoleType.SECRETAIRE, RoleType.MEDECIN, RoleType.ADMIN);
     }
 
     @Override
@@ -84,6 +84,19 @@ public class RappelServiceImpl implements RappelService {
         verifierAccesRdv(actor);
         Objects.requireNonNull(idRdv, "L'identifiant du rendez-vous est obligatoire");
         return rappelDao.findByRdvId(idRdv);
+    }
+
+    @Override
+    public List<Rappel> listerTousLesRappels(UserPrincipal actor) {
+        verifierAccesRdv(actor);
+        return rappelDao.findAll();
+    }
+
+    @Override
+    public boolean marquerEnvoye(UserPrincipal actor, Long idRappel) {
+        verifierAccesRdv(actor);
+        Objects.requireNonNull(idRappel, "L'identifiant du rappel est obligatoire");
+        return rappelDao.markAsSent(idRappel);
     }
 
     @Override

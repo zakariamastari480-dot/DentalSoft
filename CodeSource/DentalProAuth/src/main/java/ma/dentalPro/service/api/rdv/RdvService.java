@@ -9,9 +9,19 @@ import ma.dentalPro.domain.rdv.RDV;
 
 public interface RdvService {
     RDV planifierRdv(Long idPatient, Long idMedecin, LocalDateTime dateHeure);
+    default RDV planifierRdv(Long idPatient, Long idMedecin, LocalDateTime dateHeureDebut, LocalDateTime dateHeureFin) {
+        return planifierRdv(idPatient, idMedecin, dateHeureDebut);
+    }
     RDV replanifierRdv(Long idRdv, LocalDateTime nouvelleDateHeure);
+    default RDV replanifierRdv(Long idRdv, LocalDateTime nouvelleDateDebut, LocalDateTime nouvelleDateFin) {
+        return replanifierRdv(idRdv, nouvelleDateDebut);
+    }
     List<RDV> consulterAgendaMedecinParJour(Long idMedecin, LocalDate date);
     List<RDV> consulterFileAttente(LocalDate date);
+    default List<RDV> consulterSuiviFileJour(LocalDate date) {
+        return consulterFileAttente(date);
+    }
+    List<RDV> consulterRdvParPatient(Long idPatient);
     boolean marquerArrive(Long idRdv);
     boolean changerStatut(Long idRdv, StatutRDV nouveauStatut);
     boolean annulerRdv(Long idRdv);

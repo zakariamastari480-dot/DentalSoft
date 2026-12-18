@@ -5,8 +5,11 @@ import java.util.Objects;
 import ma.dentalPro.domain.enums.StatutRDV;
 
 public class RDV {
+    private static final int DEFAULT_DURATION_MINUTES = 30;
+
     private Long idRdv;
     private LocalDateTime dateHeure;
+    private LocalDateTime dateHeureFin;
     private StatutRDV statut;
     private Long idPatient;
     private Long idMedecin;
@@ -16,8 +19,17 @@ public class RDV {
     }
 
     public RDV(Long idRdv, LocalDateTime dateHeure, StatutRDV statut, Long idPatient, Long idMedecin) {
+        this(idRdv, dateHeure, dateHeure != null ? dateHeure.plusMinutes(DEFAULT_DURATION_MINUTES) : null,
+                statut, idPatient, idMedecin);
+    }
+
+    public RDV(Long idRdv, LocalDateTime dateHeure, LocalDateTime dateHeureFin,
+               StatutRDV statut, Long idPatient, Long idMedecin) {
         this.idRdv = idRdv;
         this.dateHeure = dateHeure;
+        this.dateHeureFin = dateHeureFin != null
+                ? dateHeureFin
+                : (dateHeure != null ? dateHeure.plusMinutes(DEFAULT_DURATION_MINUTES) : null);
         this.statut = statut != null ? statut : StatutRDV.CONFIRME;
         this.idPatient = idPatient;
         this.idMedecin = idMedecin;
@@ -36,6 +48,14 @@ public class RDV {
 
     public LocalDateTime getDateHeure() { return dateHeure; }
     public void setDateHeure(LocalDateTime dateHeure) { this.dateHeure = dateHeure; }
+
+    public LocalDateTime getDateHeureFin() {
+        if (dateHeureFin != null) {
+            return dateHeureFin;
+        }
+        return dateHeure != null ? dateHeure.plusMinutes(DEFAULT_DURATION_MINUTES) : null;
+    }
+    public void setDateHeureFin(LocalDateTime dateHeureFin) { this.dateHeureFin = dateHeureFin; }
 
     public StatutRDV getStatut() { return statut; }
     public void setStatut(StatutRDV statut) { this.statut = statut; }

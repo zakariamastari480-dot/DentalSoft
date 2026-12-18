@@ -2,11 +2,13 @@ package ma.dentalPro.ui.modules.patient.controller.impl;
 
 import java.util.List;
 import lombok.AllArgsConstructor;
+import ma.dentalPro.domain.rdv.RDV;
 import ma.dentalPro.dto.patient.request.DossierMedicalUpdateRequest;
 import ma.dentalPro.dto.patient.request.PatientCreateRequest;
 import ma.dentalPro.dto.patient.request.PatientUpdateRequest;
 import ma.dentalPro.dto.patient.response.*;
 import ma.dentalPro.dto.security.authentication.UserPrincipal;
+import ma.dentalPro.service.api.rdv.RdvService;
 import ma.dentalPro.service.patient.api.AntecedentService;
 import ma.dentalPro.service.patient.api.DossierMedicalService;
 import ma.dentalPro.service.patient.api.PatientRegistrationService;
@@ -21,6 +23,7 @@ public class PatientControllerImpl implements PatientController {
     private final PatientRegistrationService registrationService;
     private final AntecedentService antecedentService;
     private final DossierMedicalService dossierMedicalService;
+    private final RdvService rdvService;
 
     @Override
     public void getAllPatients() {
@@ -82,19 +85,23 @@ public class PatientControllerImpl implements PatientController {
         return antecedentService.findAvailable();
     }
 
-    @Override public List<AntecedentDto> getAllAntecedents() {
+    @Override
+    public List<AntecedentDto> getAllAntecedents() {
         return antecedentService.findAll();
     }
 
-    @Override public AntecedentDto saveAntecedent(AntecedentDto antecedent) {
+    @Override
+    public AntecedentDto saveAntecedent(AntecedentDto antecedent) {
         return antecedentService.save(antecedent);
     }
 
-    @Override public boolean updateAntecedent(AntecedentDto antecedent) {
+    @Override
+    public boolean updateAntecedent(AntecedentDto antecedent) {
         return antecedentService.update(antecedent);
     }
 
-    @Override public boolean deleteAntecedent(Long idAntecedent) {
+    @Override
+    public boolean deleteAntecedent(Long idAntecedent) {
         return antecedentService.deleteById(idAntecedent);
     }
 
@@ -103,7 +110,16 @@ public class PatientControllerImpl implements PatientController {
         return dossierMedicalService.findByPatientId(idPatient);
     }
 
-    @Override public boolean updateDossierMedical(DossierMedicalUpdateRequest request) {
+    @Override
+    public boolean updateDossierMedical(DossierMedicalUpdateRequest request) {
         return dossierMedicalService.update(request);
+    }
+
+    @Override
+    public List<RDV> getRendezVousByPatient(Long idPatient) {
+        if (idPatient == null || rdvService == null) {
+            return List.of();
+        }
+        return rdvService.consulterRdvParPatient(idPatient);
     }
 }

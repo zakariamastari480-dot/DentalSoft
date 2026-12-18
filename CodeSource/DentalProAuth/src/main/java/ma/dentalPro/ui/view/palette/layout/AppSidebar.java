@@ -5,15 +5,20 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 import javax.swing.*;
+import ma.dentalPro.domain.enums.RoleType;
 import ma.dentalPro.ui.view.palette.Theme;
 
-/** Navigation principale commune aux modules de l'application. */
+/** Navigation principale commune aux modules de l'application (design original DentalPro). */
 public final class AppSidebar extends JPanel {
 
     private final Map<String, JButton> buttons = new LinkedHashMap<>();
     private final Map<String, Theme.Symbol> icons = new LinkedHashMap<>();
 
     public AppSidebar(Consumer<String> navigation) {
+        this(null, navigation);
+    }
+
+    public AppSidebar(RoleType role, Consumer<String> navigation) {
         super(new BorderLayout());
         setBackground(Theme.SIDEBAR);
         setPreferredSize(new Dimension(210, 0));
@@ -32,7 +37,11 @@ public final class AppSidebar extends JPanel {
         addItem(menu, "PATIENTS", "Patients", Theme.Symbol.PATIENT, navigation);
         addItem(menu, "AGENDA", "Agenda", Theme.Symbol.APPOINTMENT, navigation);
         addItem(menu, "FILE_ATTENTE", "File d'attente", Theme.Symbol.CLOCK, navigation);
-        addItem(menu, "CABINET", "Cabinet", Theme.Symbol.HOME, navigation);
+        addItem(menu, "RAPPELS", "Rappels", Theme.Symbol.EMAIL, navigation);
+        if (role == null || role == RoleType.ADMIN) {
+            addItem(menu, "USERS", "Utilisateurs", Theme.Symbol.SEX, navigation);
+            addItem(menu, "CABINET", "Cabinet", Theme.Symbol.HOME, navigation);
+        }
 
         var holder = new JPanel(new BorderLayout());
         holder.setOpaque(false);
