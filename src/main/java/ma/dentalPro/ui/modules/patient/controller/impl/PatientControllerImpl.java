@@ -12,6 +12,7 @@ import ma.dentalPro.service.patient.api.DossierMedicalService;
 import ma.dentalPro.service.patient.api.PatientRegistrationService;
 import ma.dentalPro.service.patient.api.PatientService;
 import ma.dentalPro.ui.modules.patient.controller.api.PatientController;
+import ma.dentalPro.ui.modules.patient.view.PatientWorkspaceFrame;
 
 @AllArgsConstructor
 public class PatientControllerImpl implements PatientController {
