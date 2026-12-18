@@ -1,6 +1,7 @@
 package ma.dentalPro.ui.modules.patient.controller.api;
 
 import java.util.List;
+import ma.dentalPro.domain.rdv.RDV;
 import ma.dentalPro.dto.patient.request.*;
 import ma.dentalPro.dto.patient.response.*;
 import ma.dentalPro.dto.security.authentication.UserPrincipal;
@@ -42,4 +43,7 @@ public interface PatientController {
     DossierMedicalDto getDossierMedical(Long idPatient);
 
     boolean updateDossierMedical(DossierMedicalUpdateRequest request);
+
+    // Récupère les RDV d'un patient pour son dossier médical
+    List<RDV> getRendezVousByPatient(Long idPatient);
 }

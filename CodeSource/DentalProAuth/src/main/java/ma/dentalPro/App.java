@@ -6,7 +6,7 @@ import ma.dentalPro.ui.modules.authentication.controller.api.LoginController;
 import ma.dentalPro.ui.view.palette.alert.Alert;
 
 
-public class App 
+public class  App
 {
     public static void main(String[] args)
     {
