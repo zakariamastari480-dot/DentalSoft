@@ -11,6 +11,7 @@ import ma.dentalPro.ui.view.palette.Theme;
 public final class AppSidebar extends JPanel {
 
     private final Map<String, JButton> buttons = new LinkedHashMap<>();
+    private final Map<String, Theme.Symbol> icons = new LinkedHashMap<>();
 
     public AppSidebar(Consumer<String> navigation) {
         super(new BorderLayout());
@@ -27,6 +28,7 @@ public final class AppSidebar extends JPanel {
         menu.setOpaque(false);
         menu.setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_MD, 0, 0, 0));
         addItem(menu, "PATIENTS", "Patients", Theme.Symbol.PATIENT, navigation);
+        addItem(menu, "CONSULTATIONS", "Consultations", Theme.Symbol.PATIENT, navigation);
         var holder = new JPanel(new BorderLayout());
         holder.setOpaque(false); holder.add(menu, BorderLayout.NORTH);
         add(holder, BorderLayout.CENTER);
@@ -36,14 +38,16 @@ public final class AppSidebar extends JPanel {
     public void select(String page) {
         buttons.forEach((name, button) -> {
             var active = name.equals(page);
+            var symbol = icons.getOrDefault(name, Theme.Symbol.PATIENT);
             button.setBackground(active ? Theme.ACCENT : Theme.SIDEBAR);
             button.setForeground(Theme.SIDEBAR_TEXT);
-            button.setIcon(Theme.symbol(Theme.Symbol.PATIENT, 20, Theme.SIDEBAR_TEXT));
+            button.setIcon(Theme.symbol(symbol, 20, Theme.SIDEBAR_TEXT));
         });
     }
 
     private void addItem(JPanel menu, String id, String label, Theme.Symbol icon,
                          Consumer<String> navigation) {
+        icons.put(id, icon);
         var button = new JButton(label, Theme.symbol(icon, 20, Theme.SIDEBAR_TEXT));
         button.setHorizontalAlignment(JButton.LEFT);
         button.setIconTextGap(Theme.SPACE_SM);
@@ -64,7 +68,14 @@ public final class AppSidebar extends JPanel {
                 if (!button.getBackground().equals(Theme.ACCENT)) button.setBackground(Theme.SIDEBAR);
             }
         });
-        button.addActionListener(event -> { select(id); navigation.accept(id); });
+        button.addActionListener(event -> {
+            navigation.accept(id);
+            if (!"CONSULTATIONS".equals(id)) {
+                select(id);
+            } else {
+                select("PATIENTS");
+            }
+        });
         buttons.put(id, button);
         menu.add(button);
     }

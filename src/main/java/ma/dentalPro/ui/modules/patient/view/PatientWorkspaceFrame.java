@@ -1,6 +1,8 @@
 package ma.dentalPro.ui.modules.patient.view;
 
 import java.awt.*;
+import java.lang.reflect.Method;
+import java.sql.Connection;
 import javax.swing.*;
 import ma.dentalPro.config.ApplicationContext;
 import ma.dentalPro.domain.enums.RoleType;
@@ -10,6 +12,7 @@ import ma.dentalPro.dto.security.authentication.UserPrincipal;
 import ma.dentalPro.service.security.authentication.api.AuthService;
 import ma.dentalPro.ui.modules.authentication.controller.api.LoginController;
 import ma.dentalPro.ui.modules.authentication.view.CurrentUserProfilePanel;
+import ma.dentalPro.ui.modules.consultation.ConsultationModuleLauncher;
 import ma.dentalPro.ui.modules.patient.controller.api.PatientController;
 import ma.dentalPro.ui.view.palette.Theme;
 import ma.dentalPro.ui.view.palette.alert.Alert;
@@ -67,9 +70,9 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
     }
 
     @Override public PatientPageDto loadPage(int page, String search,
-                                              ma.dentalPro.dto.patient.request.PatientSortField sortField,
-                                              ma.dentalPro.dto.patient.request.SortDirection direction,
-                                              ma.dentalPro.dto.patient.request.PatientGroupField groupField) {
+                                             ma.dentalPro.dto.patient.request.PatientSortField sortField,
+                                             ma.dentalPro.dto.patient.request.SortDirection direction,
+                                             ma.dentalPro.dto.patient.request.PatientGroupField groupField) {
         return controller.loadPage(page, search, sortField, direction, groupField);
     }
 
@@ -150,9 +153,44 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
     private void navigateMain(String page) {
         switch (page) {
             case PATIENTS -> showPatients();
+            case "CONSULTATIONS" -> openConsultationsModule();
             case "PROFILE" -> showCurrentProfile();
             default -> showPatients();
         }
+    }
+
+    private void openConsultationsModule() {
+        boolean estMedecin = principal != null && principal.role() == RoleType.MEDECIN;
+        Connection conn = resoudreConnexionDepuisContext(ApplicationContext.getInstance());
+        ConsultationModuleLauncher.ouvrirFenetreModule(conn, estMedecin);
+    }
+
+    private Connection resoudreConnexionDepuisContext(ApplicationContext context) {
+        if (context == null) {
+            return null;
+        }
+        String[] candidats = {"getConnection", "getDbConnection", "getDataSourceConnection"};
+        for (String nomMethode : candidats) {
+            try {
+                Method m = context.getClass().getMethod(nomMethode);
+                Object res = m.invoke(context);
+                if (res instanceof Connection c) {
+                    return c;
+                }
+            } catch (ReflectiveOperationException ignored) {
+                // Essaie le nom suivant
+            }
+        }
+        try {
+            Method getBean = context.getClass().getMethod("getBean", Class.class);
+            Object bean = getBean.invoke(context, Connection.class);
+            if (bean instanceof Connection c) {
+                return c;
+            }
+        } catch (ReflectiveOperationException ignored) {
+            // Aucune connexion exposée directement sous ce nom
+        }
+        return null;
     }
 
     private void handleUserMenu(String command) {
