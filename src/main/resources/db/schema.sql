@@ -9,7 +9,8 @@ CREATE SCHEMA IF NOT EXISTS dentalProAuthDB
 
 USE dentalProAuthDB;
 
--- Suppression dans l'ordre inverse des dépendances de clés étrangères.
+SET FOREIGN_KEY_CHECKS = 0;
+
 DROP TABLE IF EXISTS paiements;
 DROP TABLE IF EXISTS factures;
 DROP TABLE IF EXISTS charges;
@@ -44,8 +45,10 @@ DROP TABLE IF EXISTS cabinets;
 DROP TABLE IF EXISTS patients;
 DROP TABLE IF EXISTS mutuelles;
 
+SET FOREIGN_KEY_CHECKS = 1;
+
 -- =============================================================================
--- MODULE 1 : PATIENTS, MUTUELLES & DOSSIER MÉDICAL (Hind)
+-- MODULE 1 : PATIENTS, MUTUELLES & DOSSIER MÉDICAL
 -- =============================================================================
 
 CREATE TABLE mutuelles (
@@ -58,7 +61,6 @@ CREATE TABLE mutuelles (
     CONSTRAINT chk_mutuelles_taux CHECK (taux_couverture >= 0 AND taux_couverture <= 100)
 );
 
--- Structure SQL correspondant à la classe Patient (compatible starter + diagramme).
 CREATE TABLE patients (
     id_patient                 BIGINT NOT NULL AUTO_INCREMENT,
     code_patient               VARCHAR(40),
@@ -101,7 +103,7 @@ CREATE INDEX idx_patients_telephone ON patients (telephone);
 CREATE INDEX idx_patients_mutuelle ON patients (id_mutuelle);
 
 -- =============================================================================
--- MODULE 2 : AUTH, COMPTES, CABINET & RDV (Fatima)
+-- MODULE 2 : AUTH, COMPTES, CABINET & RDV
 -- =============================================================================
 
 CREATE TABLE cabinets (
@@ -116,7 +118,6 @@ CREATE TABLE cabinets (
     CONSTRAINT uk_cabinets_ice UNIQUE (ice)
 );
 
--- Rôles applicatifs correspondant à l'énumération RoleType + champ code du diagramme.
 CREATE TABLE roles (
     id_role BIGINT NOT NULL AUTO_INCREMENT,
     code    VARCHAR(50),
@@ -128,7 +129,6 @@ CREATE TABLE roles (
     CONSTRAINT uk_roles_type UNIQUE (type)
 );
 
--- Privilèges unitaires utilisés par le service d'autorisation.
 CREATE TABLE privileges (
     id_privilege BIGINT NOT NULL AUTO_INCREMENT,
     code         VARCHAR(100) NOT NULL,
@@ -137,7 +137,6 @@ CREATE TABLE privileges (
     CONSTRAINT uk_privileges_code UNIQUE (code)
 );
 
--- Informations communes de la classe Utilisateur.
 CREATE TABLE utilisateurs (
     id_utilisateur  BIGINT NOT NULL AUTO_INCREMENT,
     id_cabinet      BIGINT,
@@ -164,7 +163,6 @@ CREATE TABLE utilisateurs (
         ON DELETE SET NULL
 );
 
--- Employés opérationnels du cabinet. Un administrateur n'est pas un membre du staff.
 CREATE TABLE staff (
     id_utilisateur   BIGINT NOT NULL,
     salaire          DECIMAL(12, 2),
@@ -207,7 +205,6 @@ CREATE TABLE secretaires (
         ON DELETE CASCADE
 );
 
--- Profil technique de l'administrateur, directement rattaché à Utilisateur.
 CREATE TABLE administrateurs (
     id_utilisateur           BIGINT NOT NULL,
     niveau_acces             VARCHAR(80) NOT NULL,
@@ -253,7 +250,6 @@ CREATE INDEX idx_utilisateurs_cabinet ON utilisateurs (id_cabinet);
 CREATE INDEX idx_utilisateur_roles_role ON utilisateur_roles (id_role);
 CREATE INDEX idx_role_privileges_privilege ON role_privileges (id_privilege);
 
--- Indisponibilités déclarées par un médecin (Medecin 1 -- * Indisponibilite).
 CREATE TABLE indisponibilites (
     id_indisponibilite BIGINT NOT NULL AUTO_INCREMENT,
     id_medecin         BIGINT NOT NULL,
@@ -271,7 +267,6 @@ CREATE TABLE indisponibilites (
 CREATE INDEX idx_indisponibilites_medecin_dates
     ON indisponibilites (id_medecin, date_heure_debut, date_heure_fin);
 
--- Rendez-vous (Patient 1 -- * RDV, Medecin 1 -- * RDV, Secretaire 0..1 -- * RDV).
 CREATE TABLE rdvs (
     id_rdv              BIGINT NOT NULL AUTO_INCREMENT,
     id_patient          BIGINT NOT NULL,
@@ -310,7 +305,6 @@ CREATE INDEX idx_rdvs_patient ON rdvs (id_patient);
 CREATE INDEX idx_rdvs_medecin_dates ON rdvs (id_medecin, date_heure_debut, date_heure_fin);
 CREATE INDEX idx_rdvs_statut ON rdvs (statut);
 
--- Rappels générés pour un RDV (RDV 1 -- * Rappel).
 CREATE TABLE rappels (
     id_rappel  BIGINT NOT NULL AUTO_INCREMENT,
     id_rdv     BIGINT NOT NULL,
@@ -331,7 +325,6 @@ CREATE INDEX idx_rappels_rdv ON rappels (id_rdv);
 -- SUITE MODULE 1 : DOSSIER MÉDICAL, ANTÉCÉDENTS & DOCUMENTS
 -- =============================================================================
 
--- Relation un-à-un : un patient possède au maximum un dossier médical.
 CREATE TABLE dossiers_medicaux (
     id_dossier                BIGINT NOT NULL AUTO_INCREMENT,
     numero_dossier            VARCHAR(30) NOT NULL,
@@ -354,7 +347,6 @@ CREATE TABLE dossiers_medicaux (
         ON DELETE SET NULL
 );
 
--- Référentiel des antécédents (compatible starter `type` + diagramme `categorie`).
 CREATE TABLE antecedents (
     id_antecedent BIGINT NOT NULL AUTO_INCREMENT,
     code          VARCHAR(80) NOT NULL,
@@ -377,7 +369,6 @@ CREATE TABLE antecedents (
     CONSTRAINT uk_antecedents_code UNIQUE (code)
 );
 
--- Association starter Patient <-> Antecedent.
 CREATE TABLE patient_antecedents (
     id_patient    BIGINT NOT NULL,
     id_antecedent BIGINT NOT NULL,
@@ -392,7 +383,6 @@ CREATE TABLE patient_antecedents (
         ON DELETE CASCADE
 );
 
--- Association enrichie DossierMedical <-> Antecedent (diagramme : DossierAntecedent).
 CREATE TABLE dossier_antecedents (
     id_dossier_antecedent BIGINT NOT NULL AUTO_INCREMENT,
     id_dossier            BIGINT NOT NULL,
@@ -412,7 +402,6 @@ CREATE TABLE dossier_antecedents (
         ON DELETE CASCADE
 );
 
--- Documents archivés dans un dossier médical (DossierMedical 1 -- * Document).
 CREATE TABLE documents (
     id_document    BIGINT NOT NULL AUTO_INCREMENT,
     id_dossier     BIGINT NOT NULL,
@@ -434,10 +423,9 @@ CREATE INDEX idx_dossier_antecedents_antecedent ON dossier_antecedents (id_antec
 CREATE INDEX idx_documents_dossier ON documents (id_dossier);
 
 -- =============================================================================
--- MODULE 3 : CONSULTATIONS, ACTES & ODONTOGRAMME (Zakaria)
+-- MODULE 3 : CONSULTATIONS, ACTES & ODONTOGRAMME
 -- =============================================================================
 
--- Odontogramme (DossierMedical 1 -- 32 Dent, numérotation FDI adulte 11-18, 21-28, 31-38, 41-48).
 CREATE TABLE dents (
     id_dent    BIGINT NOT NULL AUTO_INCREMENT,
     id_dossier BIGINT NOT NULL,
@@ -459,7 +447,6 @@ CREATE TABLE dents (
         ON DELETE CASCADE
 );
 
--- Consultations (DossierMedical 1 -- * Consultation, Medecin 1 -- * Consultation, RDV 1 -- 0..1 Consultation).
 CREATE TABLE consultations (
     id_consultation      BIGINT NOT NULL AUTO_INCREMENT,
     id_dossier           BIGINT NOT NULL,
@@ -491,7 +478,6 @@ CREATE INDEX idx_consultations_dossier ON consultations (id_dossier);
 CREATE INDEX idx_consultations_medecin ON consultations (id_medecin);
 CREATE INDEX idx_consultations_date ON consultations (date_consultation);
 
--- Référentiel des actes dentaires.
 CREATE TABLE actes (
     id_acte     BIGINT NOT NULL AUTO_INCREMENT,
     code        VARCHAR(50) NOT NULL,
@@ -505,7 +491,6 @@ CREATE TABLE actes (
     CONSTRAINT chk_actes_tarif CHECK (tarif_base >= 0)
 );
 
--- Interventions réalisées lors d'une consultation (Consultation 1 -- * Intervention, Acte 1 -- * Intervention).
 CREATE TABLE interventions (
     id_intervention BIGINT NOT NULL AUTO_INCREMENT,
     id_consultation BIGINT NOT NULL,
@@ -543,7 +528,7 @@ CREATE INDEX idx_interventions_consultation ON interventions (id_consultation);
 CREATE INDEX idx_interventions_acte ON interventions (id_acte);
 
 -- =============================================================================
--- MODULE 4 : ORDONNANCES, CERTIFICATS & RÉFÉRENTIELS (Hiba)
+-- MODULE 4 : ORDONNANCES, CERTIFICATS & RÉFÉRENTIELS
 -- =============================================================================
 
 CREATE TABLE fournisseurs (
@@ -565,7 +550,6 @@ CREATE TABLE medicaments (
     CONSTRAINT pk_medicaments PRIMARY KEY (id_medicament)
 );
 
--- Relation plusieurs-à-plusieurs Fournisseur * -- * Medicament (fournit).
 CREATE TABLE fournisseur_medicaments (
     id_fournisseur BIGINT NOT NULL,
     id_medicament  BIGINT NOT NULL,
@@ -580,7 +564,6 @@ CREATE TABLE fournisseur_medicaments (
         ON DELETE CASCADE
 );
 
--- Ordonnances (Consultation 1 -- * Ordonnance, Medecin 1 -- * Ordonnance).
 CREATE TABLE ordonnances (
     id_ordonnance   BIGINT NOT NULL AUTO_INCREMENT,
     id_consultation BIGINT NOT NULL,
@@ -600,7 +583,6 @@ CREATE TABLE ordonnances (
         ON DELETE RESTRICT
 );
 
--- Prescriptions (Ordonnance 1 -- 1..* Prescription, Medicament 1 -- * Prescription).
 CREATE TABLE prescriptions (
     id_prescription BIGINT NOT NULL AUTO_INCREMENT,
     id_ordonnance   BIGINT NOT NULL,
@@ -620,7 +602,6 @@ CREATE TABLE prescriptions (
         ON DELETE RESTRICT
 );
 
--- Certificats médicaux (Consultation 1 -- * Certificat, Medecin 1 -- * Certificat).
 CREATE TABLE certificats (
     id_certificat   BIGINT NOT NULL AUTO_INCREMENT,
     id_consultation BIGINT NOT NULL,
@@ -652,10 +633,9 @@ CREATE INDEX idx_prescriptions_medicament ON prescriptions (id_medicament);
 CREATE INDEX idx_certificats_consultation ON certificats (id_consultation);
 
 -- =============================================================================
--- MODULE 5 : FACTURATION, PAIEMENTS, CABINET & PILOTAGE (Anas)
+-- MODULE 5 : FACTURATION, PAIEMENTS, CABINET & PILOTAGE
 -- =============================================================================
 
--- Charges du cabinet (Cabinet 1 -- * Charge).
 CREATE TABLE charges (
     id_charge   BIGINT NOT NULL AUTO_INCREMENT,
     id_cabinet  BIGINT NOT NULL,
@@ -673,7 +653,6 @@ CREATE TABLE charges (
 
 CREATE INDEX idx_charges_cabinet_date ON charges (id_cabinet, date_charge);
 
--- Factures (Consultation 1 -- 0..1 Facture).
 CREATE TABLE factures (
     id_facture      BIGINT NOT NULL AUTO_INCREMENT,
     id_consultation BIGINT NOT NULL,
@@ -705,7 +684,6 @@ CREATE TABLE factures (
 CREATE INDEX idx_factures_statut ON factures (statut);
 CREATE INDEX idx_factures_date ON factures (date_emission);
 
--- Paiements (Facture 1 -- * Paiement).
 CREATE TABLE paiements (
     id_paiement      BIGINT NOT NULL AUTO_INCREMENT,
     id_facture       BIGINT NOT NULL,
@@ -729,12 +707,10 @@ CREATE INDEX idx_paiements_date ON paiements (date_paiement);
 -- DONNÉES INITIALES DE DÉMONSTRATION
 -- =============================================================================
 
--- Cabinet unique V1.
 INSERT INTO cabinets (id_cabinet, nom, adresse, telephone, email, ice, cabinet_unique_v1)
 VALUES (1, 'Cabinet Dentaire DentalSoft', '12 Boulevard Mohammed V, Casablanca',
         '0522000000', 'contact@dentalsoft.ma', '001234567000089', TRUE);
 
--- Mutuelles de démonstration.
 INSERT INTO mutuelles (id_mutuelle, nom, code, taux_couverture)
 VALUES
     (1, 'CNSS', 'CNSS', 70.00),
@@ -742,7 +718,6 @@ VALUES
     (3, 'RAMED', 'RAMED', 90.00),
     (4, 'Assurance privée', 'PRIVEE', 85.00);
 
--- Patients de démonstration.
 INSERT INTO patients (
     id_patient, code_patient, nom, prenom, age, date_naissance, sexe, cin,
     telephone, email, adresse, profession, groupe_sanguin,
@@ -754,115 +729,70 @@ VALUES
      '0611000001', 'sara.alami@example.ma', '12 rue Al Massira, Casablanca',
      'Étudiante', 'A_POSITIF', 'CNSS', 1, 'ASS-PAT-001',
      'Khadija Alami', '0621000001'),
-
     (2, 'PAT-0002', 'Badri', 'Youssef', 22, '2004-02-18', 'Homme', 'PA001002',
      '0611000002', 'youssef.badri@example.ma', '8 avenue Mohammed V, Rabat',
      'Technicien informatique', 'O_POSITIF', 'CNSS', 1, 'ASS-PAT-002',
      'Ahmed Badri', '0621000002'),
-
     (4, 'PAT-0004', 'Kamil', 'Mehdi', 23, '2003-07-09', 'Homme', 'PA001004',
      '0611000004', 'mehdi.kamil@example.ma', '24 quartier Agdal, Rabat',
      'Ingénieur', 'B_POSITIF', 'CNOPS', 2, 'ASS-PAT-004',
      'Nadia Kamil', '0621000004'),
-
     (5, 'PAT-0005', 'Rokh', 'Zakaria', 18, '2008-01-27', 'Homme', 'PA001005',
      '0611000005', 'zakaria.rokh@example.ma', '5 boulevard Zerktouni, Casablanca',
      'Étudiant', 'AB_POSITIF', 'RAMED', 3, 'ASS-PAT-005',
      'Samira Rokh', '0621000005'),
-
     (6, 'PAT-0006', 'Hasani', 'Ilyas', 17, '2009-03-14', 'Homme', 'PA001006',
      '0611000006', 'ilyas.hasani@example.ma', '17 rue Ibn Sina, Mohammedia',
      'Lycéen', 'O_NEGATIF', 'CNSS', 1, 'ASS-PAT-006',
      'Mustapha Hasani', '0621000006'),
-
     (7, 'PAT-0007', 'El Yadini', 'Salma', 20, '2006-08-22', 'Femme', 'PA001007',
      '0611000007', 'salma.yadini@example.ma', '31 quartier Maarif, Casablanca',
      'Étudiante', 'A_NEGATIF', 'CNOPS', 2, 'ASS-PAT-007',
      'Leïla Amine', '0621000007'),
-
     (8, 'PAT-0008', 'El Ghali', 'Tanae', 30, '1996-05-05', 'Femme', 'PA001008',
      '0611000008', 'elghali.tanae@example.ma', '10 avenue Hassan II, Marrakech',
      'Comptable', 'B_NEGATIF', 'CNSS', 1, 'ASS-PAT-008',
      'Aymane El Fassi', '0621000008'),
-
     (9, 'PAT-0009', 'Ayman', 'Hamza', 26, '2000-09-11', 'Homme', 'PA001009',
      '0611000009', 'hamza.ayman@example.ma', '6 quartier Al Qods, Tanger',
      'Commercial', 'AB_NEGATIF', 'Assurance privée', 4, 'ASS-PAT-009',
      'Meryem Ayman', '0621000009'),
-
     (10, 'PAT-0010', 'El Midaoui', 'Btihal', 27, '1999-06-19', 'Femme', 'PA001010',
      '0611000010', 'midaoui.btihal@example.ma', '45 rue des FAR, Fès',
      'Enseignante', 'INCONNU', 'CNOPS', 2, 'ASS-PAT-010',
      'Aziz El Ghali', '0621000010'),
-
     (11, 'PAT-0011', 'Bennani', 'Nora', 34, '1992-02-04', 'Femme', 'PA001011',
-     '0611000011', 'nora.bennani@example.ma', 'Hay Riad, Rabat', 'Architecte',
-     'O_POSITIF', 'CNSS', 1, 'ASS-PAT-011', 'Karim Bennani', '0621000011'),
+     '0611000011', 'nora.bennani@example.ma', 'Hay Riad, Rabat',
+     'Architecte', 'O_POSITIF', 'CNSS', 1, 'ASS-PAT-011',
+     'Karim Bennani', '0621000011');
 
-    (12, 'PAT-0012', 'Chraibi', 'Adil', 41, '1985-10-16', 'Homme', 'PA001012',
-     '0611000012', 'adil.chraibi@example.ma', 'Palmier, Casablanca', 'Pharmacien',
-     'A_POSITIF', 'CNOPS', 2, 'ASS-PAT-012', 'Salma Chraibi', '0621000012'),
-
-    (13, 'PAT-0013', 'Fassi', 'Meryem', 29, '1997-01-23', 'Femme', 'PA001013',
-     '0611000013', 'meryem.fassi@example.ma', 'Centre-ville, Meknès', 'Avocate',
-     'B_POSITIF', 'Assurance privée', 4, 'ASS-PAT-013', 'Othmane Fassi', '0621000013'),
-
-    (14, 'PAT-0014', 'Idrissi', 'Anas', 52, '1974-11-08', 'Homme', 'PA001014',
-     '0611000014', 'anas.idrissi@example.ma', 'Souissi, Rabat', 'Professeur',
-     'AB_POSITIF', 'CNOPS', 2, 'ASS-PAT-014', 'Lamia Idrissi', '0621000014'),
-
-    (15, 'PAT-0015', 'Lahlou', 'Imane', 38, '1988-07-30', 'Femme', 'PA001015',
-     '0611000015', 'imane.lahlou@example.ma', 'Gueliz, Marrakech', 'Médecin généraliste',
-     'O_NEGATIF', 'CNSS', 1, 'ASS-PAT-015', 'Yassine Lahlou', '0621000015'),
-
-    (16, 'PAT-0016', 'Mansouri', 'Rachid', 46, '1980-03-12', 'Homme', 'PA001016',
-     '0611000016', 'rachid.mansouri@example.ma', 'Malabata, Tanger', 'Entrepreneur',
-     'A_NEGATIF', 'Assurance privée', 4, 'ASS-PAT-016', 'Souad Mansouri', '0621000016'),
-
-    (17, 'PAT-0017', 'Naciri', 'Aya', 24, '2002-05-21', 'Femme', 'PA001017',
-     '0611000017', 'aya.naciri@example.ma', 'Narjiss, Fès', 'Designer',
-     'B_NEGATIF', 'CNSS', 1, 'ASS-PAT-017', 'Hassan Naciri', '0621000017'),
-
-    (18, 'PAT-0018', 'Ouazzani', 'Omar', 61, '1965-09-14', 'Homme', 'PA001018',
-     '0611000018', 'omar.ouazzani@example.ma', 'Californie, Casablanca', 'Retraité',
-     'AB_NEGATIF', 'CNOPS', 2, 'ASS-PAT-018', 'Sara Ouazzani', '0621000018'),
-
-    (19, 'PAT-0019', 'Tazi', 'Hiba', 31, '1995-12-03', 'Femme', 'PA001019',
-     '0611000019', 'hiba.tazi@example.ma', 'Agdal, Rabat', 'Journaliste',
-     'O_POSITIF', 'CNSS', 1, 'ASS-PAT-019', 'Mehdi Tazi', '0621000019'),
-
-    (20, 'PAT-0020', 'Zerouali', 'Samir', 36, '1990-06-25', 'Homme', 'PA001020',
-     '0611000020', 'samir.zerouali@example.ma', 'Bourgogne, Casablanca', 'Consultant',
-     'A_POSITIF', 'Assurance privée', 4, 'ASS-PAT-020', 'Nadia Zerouali', '0621000020');
-
--- Rôles initiaux.
 INSERT INTO roles (id_role, code, libelle, type)
 VALUES
     (1, 'ROLE_ADMIN', 'Administrateur', 'ADMIN'),
     (2, 'ROLE_MEDECIN', 'Médecin dentiste', 'MEDECIN'),
     (3, 'ROLE_SECRETAIRE', 'Secrétaire', 'SECRETAIRE');
 
--- Privilèges initiaux.
 INSERT INTO privileges (id_privilege, code, libelle)
 VALUES
     (1, 'AUTH_SESSION_MANAGE', 'Se connecter et se déconnecter'),
     (2, 'PROFILE_SELF_MANAGE', 'Consulter et modifier son propre profil et son mot de passe'),
+    (3, 'USER_ACCOUNT_MANAGE', 'Gérer les comptes utilisateurs et les rôles'),
+    (4, 'CABINET_SETTINGS_MANAGE', 'Gérer les paramètres du cabinet unique'),
     (9, 'PATIENT_CREATE', 'Créer une fiche patient'),
     (10, 'PATIENT_READ', 'Rechercher et consulter les informations administratives des patients'),
     (11, 'PATIENT_UPDATE', 'Modifier les informations administratives des patients'),
     (14, 'MEDICAL_RECORD_CREATE', 'Créer un dossier médical'),
     (15, 'MEDICAL_RECORD_READ', 'Consulter un dossier médical'),
-    (16, 'MEDICAL_ANTECEDENT_MANAGE', 'Gérer les antécédents médicaux');
+    (16, 'MEDICAL_ANTECEDENT_MANAGE', 'Gérer les antécédents médicaux'),
+    (17, 'RDV_AGENDA_MANAGE', 'Consulter agenda, gérer les RDV, file d''attente et rappels'),
+    (18, 'RDV_INDISPO_MANAGE', 'Déclarer et supprimer les indisponibilités du médecin');
 
--- Attribution des privilèges aux rôles.
 INSERT INTO role_privileges (id_role, id_privilege)
 VALUES
-    (1, 1), (1, 2), (1, 9), (1, 10), (1, 11), (1, 14), (1, 15), (1, 16),
-    (2, 1), (2, 2), (2, 9), (2, 10), (2, 11), (2, 14), (2, 15), (2, 16),
-    (3, 1), (3, 2), (3, 9), (3, 10), (3, 11), (3, 14), (3, 15), (3, 16);
+    (1, 1), (1, 2), (1, 3), (1, 4),
+    (2, 1), (2, 2), (2, 9), (2, 10), (2, 11), (2, 14), (2, 15), (2, 16), (2, 17), (2, 18),
+    (3, 1), (3, 2), (3, 9), (3, 10), (3, 11), (3, 17);
 
--- Comptes de démonstration (BCrypt coût 10).
--- admin.omar / Admin@2025 | dr.amine / Medecin@2025 | amina.secretariat / Secretariat@2025
 INSERT INTO utilisateurs (
     id_utilisateur, id_cabinet, nom, prenom, email, adresse, cin, tel, sexe,
     login, mot_de_passe, actif, last_login_date, date_naissance, avatar
@@ -884,100 +814,36 @@ VALUES
 INSERT INTO utilisateur_roles (id_utilisateur, id_role)
 VALUES (1, 1), (2, 2), (3, 3);
 
-INSERT INTO staff (
-    id_utilisateur, salaire, prime, date_recrutement, solde_conge,
-    matricule, fonction, actif
-) VALUES
+INSERT INTO staff (id_utilisateur, salaire, prime, date_recrutement, solde_conge, matricule, fonction, actif)
+VALUES
     (2, 18000.00, 2500.00, '2022-01-10', 24, 'MED-0001', 'Médecin dentiste', TRUE),
     (3, 7500.00, 800.00, '2023-06-01', 18, 'SEC-0001', 'Secrétaire médicale', TRUE);
 
 INSERT INTO medecins (id_utilisateur, specialite, numero_ordre, grade)
-VALUES (2, 'Chirurgie dentaire et odontologie conservatrice', 'ODM-CASA-45821',
-        'Médecin dentiste principal');
+VALUES (2, 'Chirurgie dentaire et odontologie conservatrice', 'ODM-CASA-45821', 'Médecin dentiste principal');
 
 INSERT INTO secretaires (id_utilisateur, poste, niveau_etude, langues)
-VALUES (3, 'Secrétaire médicale', 'Bac+2 - Secrétariat médical',
-        'Arabe, Français, Anglais');
+VALUES (3, 'Secrétaire médicale', 'Bac+2 - Secrétariat médical', 'Arabe, Français, Anglais');
 
-INSERT INTO administrateurs (
-    id_utilisateur, niveau_acces, perimetre_administration, date_nomination
-) VALUES (1, 'SUPER_ADMIN', 'Configuration, sécurité et gestion globale des utilisateurs',
-          '2026-01-01');
+INSERT INTO administrateurs (id_utilisateur, niveau_acces, perimetre_administration, date_nomination)
+VALUES (1, 'SUPER_ADMIN', 'Configuration, sécurité et gestion globale des utilisateurs', '2026-01-01');
 
--- Dossiers initiaux des patients de démonstration, créés par le dentiste.
-INSERT INTO dossiers_medicaux (
-    numero_dossier, id_patient, id_medecin_createur
-)
-SELECT CONCAT('DM-', LPAD(id_patient, 8, '0')), id_patient, 2
-FROM patients;
+INSERT INTO dossiers_medicaux (numero_dossier, id_patient, id_medecin_createur)
+SELECT CONCAT('DM-', LPAD(id_patient, 8, '0')), id_patient, 2 FROM patients;
 
--- Référentiel initial des antécédents.
-INSERT INTO antecedents (id_antecedent, code, type, libelle, description, priorite)
+INSERT INTO antecedents (id_antecedent, code, type, categorie, libelle, description, priorite)
 VALUES
-    (1, 'ALLERGIE_ANESTHESIQUE', 'ALLERGIE',
-     'Allergie aux anesthésiques locaux',
-     'Risque de réaction grave pendant une anesthésie dentaire.', 'CRITIQUE'),
-    (2, 'ALLERGIE_PENICILLINE', 'ALLERGIE',
-     'Allergie à la pénicilline ou aux antibiotiques',
-     'À vérifier avant toute prescription antibiotique.', 'CRITIQUE'),
-    (3, 'CONTRE_INDICATION_ASPIRINE', 'CONTRE_INDICATION',
-     'Contre-indication ou allergie à l’aspirine',
-     'À vérifier avant prescription et en cas de risque hémorragique.', 'CRITIQUE'),
-    (4, 'ALLERGIE_LATEX', 'ALLERGIE',
-     'Allergie au latex ou aux matériaux dentaires', NULL, 'ELEVEE'),
-    (5, 'ANTICOAGULANT', 'TRAITEMENT_EN_COURS',
-     'Traitement anticoagulant ou antiagrégant',
-     'Influence le risque hémorragique pendant et après les soins.', 'CRITIQUE'),
-    (6, 'BISPHOSPHONATES', 'TRAITEMENT_EN_COURS',
-     'Traitement par bisphosphonates ou anti-résorptifs',
-     'Risque d’ostéonécrose lors de certains actes invasifs.', 'CRITIQUE'),
-    (7, 'TROUBLE_COAGULATION', 'MALADIE_CHRONIQUE',
-     'Trouble de coagulation ou risque hémorragique', NULL, 'CRITIQUE'),
-    (8, 'CARDIOPATHIE', 'MALADIE_CHRONIQUE',
-     'Maladie cardiovasculaire, valve ou pacemaker', NULL, 'ELEVEE'),
-    (9, 'DIABETE', 'MALADIE_CHRONIQUE', 'Diabète',
-     'Peut modifier la cicatrisation et le risque infectieux.', 'ELEVEE'),
-    (10, 'GROSSESSE', 'CONTRE_INDICATION', 'Grossesse ou allaitement',
-     'À prendre en compte pour la radiologie et les prescriptions.', 'ELEVEE'),
-    (11, 'MALADIE_INFECTIEUSE', 'MALADIE_CHRONIQUE',
-     'Hépatite, VIH ou autre maladie infectieuse', NULL, 'ELEVEE'),
-    (12, 'ASTHME', 'MALADIE_CHRONIQUE', 'Asthme ou maladie respiratoire', NULL, 'MOYENNE'),
-    (13, 'EPILEPSIE', 'MALADIE_CHRONIQUE', 'Épilepsie ou trouble neurologique', NULL, 'ELEVEE'),
-    (14, 'MALADIE_RENALE_HEPATIQUE', 'MALADIE_CHRONIQUE',
-     'Maladie rénale ou hépatique', 'Peut modifier le choix et le dosage des médicaments.', 'ELEVEE'),
-    (15, 'REACTION_SOIN_DENTAIRE', 'CONTRE_INDICATION',
-     'Réaction antérieure à une anesthésie ou à un soin dentaire', NULL, 'ELEVEE'),
-    (16, 'MALADIE_HEREDITAIRE', 'MALADIE_HEREDITAIRE',
-     'Maladie héréditaire importante', NULL, 'MOYENNE'),
-    (17, 'CHIRURGIE_IMPORTANTE', 'CHIRURGIE_ANTERIEURE',
-     'Intervention chirurgicale ou hospitalisation importante', NULL, 'MOYENNE'),
-    (18, 'TABAC_ALCOOL', 'HABITUDE_A_RISQUE',
-     'Tabac, alcool ou autre habitude à risque', NULL, 'MOYENNE'),
-    (19, 'AUTRE_ANTECEDENT', 'AUTRE', 'Autre information médicale importante', NULL, 'FAIBLE');
+    (1, 'ALLERGIE_ANESTHESIQUE', 'ALLERGIE', 'Allergie', 'Allergie aux anesthésiques locaux', NULL, 'CRITIQUE'),
+    (2, 'ALLERGIE_PENICILLINE', 'ALLERGIE', 'Allergie', 'Allergie à la pénicilline', NULL, 'CRITIQUE'),
+    (3, 'DIABETE', 'MALADIE_CHRONIQUE', 'Chronique', 'Diabète', NULL, 'ELEVEE');
 
-UPDATE antecedents SET categorie = type WHERE categorie IS NULL;
-
--- Référentiel initial des actes dentaires.
-INSERT INTO actes (id_acte, code, libelle, categorie, tarif_base, acte_global, actif)
+INSERT INTO actes (code, libelle, categorie, tarif_base, acte_global)
 VALUES
-    (1, 'CONS-01', 'Consultation dentaire', 'Diagnostic', 250.00, TRUE, TRUE),
-    (2, 'DET-01', 'Détartrage complet', 'Prophylaxie', 400.00, TRUE, TRUE),
-    (3, 'SOIN-01', 'Traitement de carie (composite)', 'Soins conservateurs', 450.00, FALSE, TRUE),
-    (4, 'EXT-01', 'Extraction dentaire simple', 'Chirurgie', 500.00, FALSE, TRUE),
-    (5, 'COUR-01', 'Pose de couronne céramo-métallique', 'Prothèse', 2500.00, FALSE, TRUE);
+    ('CONS-01', 'Consultation dentaire', 'Diagnostic', 250.00, TRUE),
+    ('DET-01', 'Détartrage complet', 'Prophylaxie', 400.00, TRUE),
+    ('SOIN-01', 'Obturation composite', 'Conservateur', 500.00, FALSE);
 
--- Fournisseurs & médicaments de démonstration.
-INSERT INTO fournisseurs (id_fournisseur, nom, telephone, email, adresse)
+INSERT INTO medicaments (nom_commercial, molecule, dosage, forme)
 VALUES
-    (1, 'PharmaDental Maroc', '0522112233', 'commandes@pharmadental.ma', 'Zone Industrielle, Casablanca'),
-    (2, 'MedSupply Distribution', '0537445566', 'contact@medsupply.ma', 'Agdal, Rabat');
-
-INSERT INTO medicaments (id_medicament, nom_commercial, molecule, dosage, forme, actif)
-VALUES
-    (1, 'Augmentin', 'Amoxicilline / Acide clavulanique', '1g', 'Comprimé', TRUE),
-    (2, 'Doliprane', 'Paracétamol', '1000mg', 'Comprimé', TRUE),
-    (3, 'Ibuprofène Biogaran', 'Ibuprofène', '400mg', 'Comprimé', TRUE),
-    (4, 'EludrilPro', 'Chlorhexidine', '0.1%', 'Bain de bouche', TRUE);
-
-INSERT INTO fournisseur_medicaments (id_fournisseur, id_medicament)
-VALUES (1, 1), (1, 2), (1, 4), (2, 2), (2, 3), (2, 4);
+    ('Amoxicilline 1g', 'Amoxicilline', '1000 mg', 'Comprimé'),
+    ('Doliprane 1000mg', 'Paracétamol', '1000 mg', 'Comprimé');

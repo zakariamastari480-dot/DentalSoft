@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="DataSourcePerFileMappings">
+    <file url="file://$PROJECT_DIR$/CodeSource/DentalProAuth/src/main/java/ma/dentalPro/dao/CabinetDAO.java" value="2b466078-1038-46e9-b35f-c8b284e88038" />
+    <file url="file://$PROJECT_DIR$/CodeSource/DentalProAuth/src/main/java/ma/dentalPro/repository/mySql/cabinet/CabinetDaoImpl.java" value="2b466078-1038-46e9-b35f-c8b284e88038" />
+    <file url="file://$PROJECT_DIR$/CodeSource/DentalProAuth/src/main/java/ma/dentalPro/repository/mySql/rdv/IndisponibiliteDaoImpl.java" value="2b466078-1038-46e9-b35f-c8b284e88038" />
+    <file url="file://$PROJECT_DIR$/CodeSource/DentalProAuth/src/main/java/ma/dentalPro/repository/mySql/rdv/RdvDaoImpl.java" value="2b466078-1038-46e9-b35f-c8b284e88038" />
+    <file url="file://$PROJECT_DIR$/CodeSource/DentalProAuth/src/main/resources/db/schema.sql" value="2b466078-1038-46e9-b35f-c8b284e88038" />
+    <file url="file://$PROJECT_DIR$/schema.sql" value="2b466078-1038-46e9-b35f-c8b284e88038" />
+  </component>
+</project>

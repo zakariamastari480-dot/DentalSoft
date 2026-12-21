@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import ma.dentalPro.domain.users.*;
 import ma.dentalPro.dto.security.authentication.*;
 import ma.dentalPro.repository.api.security.RoleRepo;
+import ma.dentalPro.repository.api.security.UserManagerDao;
 import ma.dentalPro.repository.api.security.UserRepo;
 import ma.dentalPro.service.security.authentication.api.AuthService;
 import ma.dentalPro.service.security.authentication.api.LoginFormValidator;
@@ -23,6 +24,7 @@ public class AuthServiceImpl implements AuthService {
     private final RoleRepo roleDao;
     private final LoginFormValidator validator;
     private final PasswordEncoder passwordEncoder;
+    private UserManagerDao userManagerDao;
     private volatile UserPrincipal currentPrincipal;
 
     /**
@@ -40,7 +42,6 @@ public class AuthServiceImpl implements AuthService {
         Map<String, String> errors = validator.validate(request);
 
         if (!errors.isEmpty()) {
-
             ConsoleLogger.warn("Form Validation Failed");
             ConsoleLogger.error("Form contains Errors : " + errors.values().toString());
             return AuthResult.failure("Formulaire invalide", errors);
@@ -62,6 +63,12 @@ public class AuthServiceImpl implements AuthService {
         if (!passwordMatches) {
             ConsoleLogger.warn("Authentification refusée : identifiants incorrects");
             return AuthResult.failure("Login ou mot de passe incorrect");
+        }
+
+        // Étape 3 bis (CA-05) : refuser l'ouverture de session pour un compte désactivé.
+        if (isAccountDeactivated(user)) {
+            ConsoleLogger.warn("Authentification refusée : compte désactivé");
+            return AuthResult.failure("Ce compte est désactivé. Contactez un administrateur.");
         }
 
         // Étape 4 : récupérer et valider le rôle nécessaire à l'autorisation.
@@ -157,6 +164,22 @@ public class AuthServiceImpl implements AuthService {
         }
         user.setMotDePasse(passwordEncoder.encode(request.newPassword()));
         if (!userDao.update(user)) throw new ServiceException("Le mot de passe n'a pas été modifié");
+    }
+
+    private boolean isAccountDeactivated(Utilisateur user) {
+        if (user instanceof Staff staff && Boolean.FALSE.equals(staff.getActif())) {
+            return true;
+        }
+        if (userManagerDao != null && user.getId() != null) {
+            try {
+                return userManagerDao.findById(user.getId())
+                        .map(summary -> !summary.actif())
+                        .orElse(false);
+            } catch (Exception ignored) {
+                // Tolérance si la colonne actif n'est pas encore migrée en base
+            }
+        }
+        return false;
     }
 
     private Utilisateur requireCurrentUser() {
