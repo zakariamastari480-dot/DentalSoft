@@ -40,21 +40,21 @@ public final class CurrentUserProfilePanel extends JPanel {
     }
 
     private JPanel buildHeader() {
-        var header = new JPanel(new BorderLayout());
+        var header = new JPanel(new BorderLayout(0, Theme.SPACE_SM));
         header.setOpaque(false);
         var title = new JLabel("Mon profil et ma session",
-                Theme.symbol(Theme.Symbol.PROFILE, 29, Theme.ACCENT), JLabel.LEFT);
-        title.setFont(Theme.titleFont());
+                Theme.symbol(Theme.Symbol.PROFILE, 26, Theme.ACCENT), JLabel.LEFT);
+        title.setFont(Theme.font(java.awt.Font.BOLD, 22));
         title.setForeground(Theme.TEXT);
-        var actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.SPACE_SM, 0));
+        var actions = new JPanel(new FlowLayout(FlowLayout.LEFT, Theme.SPACE_SM, 0));
         actions.setOpaque(false);
         var password = Theme.actionButton("Changer le mot de passe", Theme.Symbol.PASSWORD, false);
         var edit = Theme.actionButton("Modifier mes informations", Theme.Symbol.EDIT, true);
         password.addActionListener(event -> PasswordChangeDialog.show(this, service));
         edit.addActionListener(event -> setEditable(true));
         actions.add(password); actions.add(edit);
-        header.add(title, BorderLayout.WEST);
-        header.add(actions, BorderLayout.EAST);
+        header.add(title, BorderLayout.NORTH);
+        header.add(actions, BorderLayout.SOUTH);
         return header;
     }
 
