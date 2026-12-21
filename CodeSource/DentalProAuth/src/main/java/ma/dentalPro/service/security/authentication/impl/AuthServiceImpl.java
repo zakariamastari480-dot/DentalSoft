@@ -42,7 +42,6 @@ public class AuthServiceImpl implements AuthService {
         Map<String, String> errors = validator.validate(request);
 
         if (!errors.isEmpty()) {
-
             ConsoleLogger.warn("Form Validation Failed");
             ConsoleLogger.error("Form contains Errors : " + errors.values().toString());
             return AuthResult.failure("Formulaire invalide", errors);

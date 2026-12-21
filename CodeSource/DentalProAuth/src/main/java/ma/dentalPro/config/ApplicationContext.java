@@ -250,6 +250,7 @@ public class ApplicationContext {
             beansByClass.put(AuthService.class, authService);
             beansByClass.put(LoginController.class, loginController);
 
+            // Ferme proprement la connexion JDBC à l'arrêt de la JVM
             Runtime.getRuntime().addShutdownHook(new Thread(this::closeConnection));
 
         } catch (IOException e) {

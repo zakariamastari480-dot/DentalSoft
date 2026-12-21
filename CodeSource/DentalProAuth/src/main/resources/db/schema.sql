@@ -111,7 +111,37 @@ VALUES
      'Commercial', 'AB_NEGATIF', 'Assurance privée', 'ASS-PAT-009', 'Meryem Ayman', '0621000009', FALSE),
     (10, 'El Midaoui', 'Btihal', 27, '1999-06-19', 'Femme', 'PA001010',
      '0611000010', 'midaoui.btihal@example.ma', '45 rue des FAR, Fès',
-     'Enseignante', 'INCONNU', 'CNOPS', 'ASS-PAT-010', 'Aziz El Ghali', '0621000010', TRUE);
+     'Enseignante', 'INCONNU', 'CNOPS', 'ASS-PAT-010', 'Aziz El Ghali', '0621000010', TRUE),
+    (11, 'Bennani', 'Nora', 34, '1992-02-04', 'Femme', 'PA001011',
+     '0611000011', 'nora.bennani@example.ma', 'Hay Riad, Rabat', 'Architecte',
+     'O_POSITIF', 'CNSS', 'ASS-PAT-011', 'Karim Bennani', '0621000011', FALSE),
+    (12, 'Chraibi', 'Adil', 41, '1985-10-16', 'Homme', 'PA001012',
+     '0611000012', 'adil.chraibi@example.ma', 'Palmier, Casablanca', 'Pharmacien',
+     'A_POSITIF', 'CNOPS', 'ASS-PAT-012', 'Salma Chraibi', '0621000012', FALSE),
+    (13, 'Fassi', 'Meryem', 29, '1997-01-23', 'Femme', 'PA001013',
+     '0611000013', 'meryem.fassi@example.ma', 'Centre-ville, Meknès', 'Avocate',
+     'B_POSITIF', 'Assurance privée', 'ASS-PAT-013', 'Othmane Fassi', '0621000013', FALSE),
+    (14, 'Idrissi', 'Anas', 52, '1974-11-08', 'Homme', 'PA001014',
+     '0611000014', 'anas.idrissi@example.ma', 'Souissi, Rabat', 'Professeur',
+     'AB_POSITIF', 'CNOPS', 'ASS-PAT-014', 'Lamia Idrissi', '0621000014', FALSE),
+    (15, 'Lahlou', 'Imane', 38, '1988-07-30', 'Femme', 'PA001015',
+     '0611000015', 'imane.lahlou@example.ma', 'Gueliz, Marrakech', 'Médecin généraliste',
+     'O_NEGATIF', 'CNSS', 'ASS-PAT-015', 'Yassine Lahlou', '0621000015', FALSE),
+    (16, 'Mansouri', 'Rachid', 46, '1980-03-12', 'Homme', 'PA001016',
+     '0611000016', 'rachid.mansouri@example.ma', 'Malabata, Tanger', 'Entrepreneur',
+     'A_NEGATIF', 'Assurance privée', 'ASS-PAT-016', 'Souad Mansouri', '0621000016', FALSE),
+    (17, 'Naciri', 'Aya', 24, '2002-05-21', 'Femme', 'PA001017',
+     '0611000017', 'aya.naciri@example.ma', 'Narjiss, Fès', 'Designer',
+     'B_NEGATIF', 'CNSS', 'ASS-PAT-017', 'Hassan Naciri', '0621000017', FALSE),
+    (18, 'Ouazzani', 'Omar', 61, '1965-09-14', 'Homme', 'PA001018',
+     '0611000018', 'omar.ouazzani@example.ma', 'Californie, Casablanca', 'Retraité',
+     'AB_NEGATIF', 'CNOPS', 'ASS-PAT-018', 'Sara Ouazzani', '0621000018', FALSE),
+    (19, 'Tazi', 'Hiba', 31, '1995-12-03', 'Femme', 'PA001019',
+     '0611000019', 'hiba.tazi@example.ma', 'Agdal, Rabat', 'Journaliste',
+     'O_POSITIF', 'CNSS', 'ASS-PAT-019', 'Mehdi Tazi', '0621000019', FALSE),
+    (20, 'Zerouali', 'Samir', 36, '1990-06-25', 'Homme', 'PA001020',
+     '0611000020', 'samir.zerouali@example.ma', 'Bourgogne, Casablanca', 'Consultant',
+     'A_POSITIF', 'Assurance privée', 'ASS-PAT-020', 'Nadia Zerouali', '0621000020', FALSE);
 
 -- =============================================================================
 -- 3. AUTHENTIFICATION, COMPTES ET RÔLES (BF-01 à BF-06, BNF-01, BNF-02)
@@ -248,7 +278,6 @@ VALUES
     (17, 'RDV_AGENDA_MANAGE', 'Consulter agenda, gérer les RDV, file d''attente et rappels'),
     (18, 'RDV_INDISPO_MANAGE', 'Déclarer et supprimer les indisponibilités du médecin');
 
--- Aligné sur la Matrice des autorisations (Page 2)
 INSERT INTO role_privileges (id_role, id_privilege)
 VALUES
     -- ADMIN : session, profil, comptes, cabinet
@@ -344,11 +373,52 @@ CREATE TABLE patient_antecedents (
         REFERENCES antecedents (id_antecedent) ON DELETE CASCADE
 );
 
+CREATE INDEX idx_antecedents_priorite ON antecedents (priorite, actif);
+CREATE INDEX idx_antecedents_type ON antecedents (type, actif);
+CREATE INDEX idx_patient_antecedents_antecedent ON patient_antecedents (id_antecedent);
+
 INSERT INTO antecedents (id_antecedent, code, type, libelle, description, priorite)
 VALUES
-    (1, 'ALLERGIE_ANESTHESIQUE', 'ALLERGIE', 'Allergie aux anesthésiques locaux', NULL, 'CRITIQUE'),
-    (2, 'ALLERGIE_PENICILLINE', 'ALLERGIE', 'Allergie à la pénicilline', NULL, 'CRITIQUE'),
-    (3, 'DIABETE', 'MALADIE_CHRONIQUE', 'Diabète', NULL, 'ELEVEE');
+    (1, 'ALLERGIE_ANESTHESIQUE', 'ALLERGIE',
+     'Allergie aux anesthésiques locaux',
+     'Risque de réaction grave pendant une anesthésie dentaire.', 'CRITIQUE'),
+    (2, 'ALLERGIE_PENICILLINE', 'ALLERGIE',
+     'Allergie à la pénicilline ou aux antibiotiques',
+     'À vérifier avant toute prescription antibiotique.', 'CRITIQUE'),
+    (3, 'CONTRE_INDICATION_ASPIRINE', 'CONTRE_INDICATION',
+     'Contre-indication ou allergie à l’aspirine',
+     'À vérifier avant prescription et en cas de risque hémorragique.', 'CRITIQUE'),
+    (4, 'ALLERGIE_LATEX', 'ALLERGIE',
+     'Allergie au latex ou aux matériaux dentaires', NULL, 'ELEVEE'),
+    (5, 'ANTICOAGULANT', 'TRAITEMENT_EN_COURS',
+     'Traitement anticoagulant ou antiagrégant',
+     'Influence le risque hémorragique pendant et après les soins.', 'CRITIQUE'),
+    (6, 'BISPHOSPHONATES', 'TRAITEMENT_EN_COURS',
+     'Traitement par bisphosphonates ou anti-résorptifs',
+     'Risque d’ostéonécrose lors de certains actes invasifs.', 'CRITIQUE'),
+    (7, 'TROUBLE_COAGULATION', 'MALADIE_CHRONIQUE',
+     'Trouble de coagulation ou risque hémorragique', NULL, 'CRITIQUE'),
+    (8, 'CARDIOPATHIE', 'MALADIE_CHRONIQUE',
+     'Maladie cardiovasculaire, valve ou pacemaker', NULL, 'ELEVEE'),
+    (9, 'DIABETE', 'MALADIE_CHRONIQUE', 'Diabète',
+     'Peut modifier la cicatrisation et le risque infectieux.', 'ELEVEE'),
+    (10, 'GROSSESSE', 'CONTRE_INDICATION', 'Grossesse ou allaitement',
+     'À prendre en compte pour la radiologie et les prescriptions.', 'ELEVEE'),
+    (11, 'MALADIE_INFECTIEUSE', 'MALADIE_CHRONIQUE',
+     'Hépatite, VIH ou autre maladie infectieuse', NULL, 'ELEVEE'),
+    (12, 'ASTHME', 'MALADIE_CHRONIQUE', 'Asthme ou maladie respiratoire', NULL, 'MOYENNE'),
+    (13, 'EPILEPSIE', 'MALADIE_CHRONIQUE', 'Épilepsie ou trouble neurologique', NULL, 'ELEVEE'),
+    (14, 'MALADIE_RENALE_HEPATIQUE', 'MALADIE_CHRONIQUE',
+     'Maladie rénale ou hépatique', 'Peut modifier le choix et le dosage des médicaments.', 'ELEVEE'),
+    (15, 'REACTION_SOIN_DENTAIRE', 'CONTRE_INDICATION',
+     'Réaction antérieure à une anesthésie ou à un soin dentaire', NULL, 'ELEVEE'),
+    (16, 'MALADIE_HEREDITAIRE', 'MALADIE_HEREDITAIRE',
+     'Maladie héréditaire importante', NULL, 'MOYENNE'),
+    (17, 'CHIRURGIE_IMPORTANTE', 'CHIRURGIE_ANTERIEURE',
+     'Intervention chirurgicale ou hospitalisation importante', NULL, 'MOYENNE'),
+    (18, 'TABAC_ALCOOL', 'HABITUDE_A_RISQUE',
+     'Tabac, alcool ou autre habitude à risque', NULL, 'MOYENNE'),
+    (19, 'AUTRE_ANTECEDENT', 'AUTRE', 'Autre information médicale importante', NULL, 'FAIBLE');
 
 -- =============================================================================
 -- 5. RENDEZ-VOUS, INDISPONIBILITÉS & RAPPELS (M2 : BF-15 à BF-19, RG-05)
@@ -368,43 +438,31 @@ CREATE TABLE rdvs (
         REFERENCES utilisateurs (id_utilisateur) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_rdvs_medecin_debut ON rdvs (id_medecin, date_heure_debut);
-CREATE INDEX idx_rdvs_statut_debut ON rdvs (statut, date_heure_debut);
-
 CREATE TABLE indisponibilites (
-    id_indisponibilite BIGINT NOT NULL AUTO_INCREMENT,
-    id_medecin         BIGINT NOT NULL,
-    date_heure_debut   DATETIME NOT NULL,
-    date_heure_fin     DATETIME NOT NULL,
-    motif              VARCHAR(255) NOT NULL,
-    CONSTRAINT pk_indisponibilites PRIMARY KEY (id_indisponibilite),
-    CONSTRAINT chk_indispo_interval CHECK (date_heure_fin > date_heure_debut),
+    id_indispo       BIGINT NOT NULL AUTO_INCREMENT,
+    id_medecin       BIGINT NOT NULL,
+    date_debut       DATETIME NOT NULL,
+    date_fin         DATETIME NOT NULL,
+    motif            VARCHAR(255),
+    CONSTRAINT pk_indisponibilites PRIMARY KEY (id_indispo),
+    CONSTRAINT chk_indispo_interval CHECK (date_fin > date_debut),
     CONSTRAINT fk_indispo_medecin FOREIGN KEY (id_medecin)
         REFERENCES utilisateurs (id_utilisateur) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_indispo_medecin_debut ON indisponibilites (id_medecin, date_heure_debut);
-
 CREATE TABLE rappels (
-    id_rappel  BIGINT NOT NULL AUTO_INCREMENT,
-    id_rdv     BIGINT NOT NULL,
-    canal      VARCHAR(30) NOT NULL,
-    date_envoi DATETIME NOT NULL,
-    envoye     BOOLEAN NOT NULL DEFAULT FALSE,
-    message    VARCHAR(500) NOT NULL,
+    id_rappel        BIGINT NOT NULL AUTO_INCREMENT,
+    id_rdv           BIGINT NOT NULL,
+    date_envoi       DATETIME NOT NULL,
+    canal            VARCHAR(30) NOT NULL DEFAULT 'SMS',
+    statut           VARCHAR(30) NOT NULL DEFAULT 'EN_ATTENTE',
+    message          VARCHAR(500),
     CONSTRAINT pk_rappels PRIMARY KEY (id_rappel),
     CONSTRAINT fk_rappels_rdv FOREIGN KEY (id_rdv)
         REFERENCES rdvs (id_rdv) ON DELETE CASCADE
 );
 
--- Données fictives de démonstration (RG-13)
-INSERT INTO rdvs (date_heure_debut, date_heure_fin, statut, id_patient, id_medecin)
-VALUES
-    (CONCAT(CURDATE(), ' 09:00:00'), CONCAT(CURDATE(), ' 09:30:00'), 'ARRIVE', 1, 2),
-    (CONCAT(CURDATE(), ' 10:00:00'), CONCAT(CURDATE(), ' 10:45:00'), 'CONFIRME', 2, 2),
-    (CONCAT(CURDATE(), ' 11:00:00'), CONCAT(CURDATE(), ' 11:30:00'), 'PLANIFIE', 4, 2);
-
-INSERT INTO rappels (id_rdv, canal, date_envoi, envoye, message)
-VALUES
-    (1, 'SMS', NOW(), TRUE, 'Rappel [SMS] : votre rendez-vous au cabinet YOU SMILE est aujourd''hui à 09:00.'),
-    (2, 'EMAIL', DATE_ADD(NOW(), INTERVAL 1 HOUR), FALSE, 'Rappel [EMAIL] : consultation prévue aujourd''hui à 10:00.');
+CREATE INDEX idx_rdvs_medecin_debut ON rdvs (id_medecin, date_heure_debut);
+CREATE INDEX idx_rdvs_patient ON rdvs (id_patient);
+CREATE INDEX idx_indispo_medecin_debut ON indisponibilites (id_medecin, date_debut);
+CREATE INDEX idx_rappels_rdv ON rappels (id_rdv);

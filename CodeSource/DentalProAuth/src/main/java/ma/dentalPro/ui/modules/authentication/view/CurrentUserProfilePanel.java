@@ -52,7 +52,8 @@ public final class CurrentUserProfilePanel extends JPanel {
         var edit = Theme.actionButton("Modifier mes informations", Theme.Symbol.EDIT, true);
         password.addActionListener(event -> PasswordChangeDialog.show(this, service));
         edit.addActionListener(event -> setEditable(true));
-        actions.add(password); actions.add(edit);
+        actions.add(password);
+        actions.add(edit);
         header.add(title, BorderLayout.NORTH);
         header.add(actions, BorderLayout.SOUTH);
         return header;
@@ -93,7 +94,9 @@ public final class CurrentUserProfilePanel extends JPanel {
         role.setFont(Theme.font(java.awt.Font.BOLD, 14));
         role.setForeground(Theme.ACCENT);
         role.setAlignmentX(CENTER_ALIGNMENT);
-        card.add(avatar); card.add(name); card.add(role);
+        card.add(avatar);
+        card.add(name);
+        card.add(role);
         card.add(javax.swing.Box.createVerticalStrut(Theme.SPACE_MD));
         card.add(sessionLine("Identifiant", "#" + profile.id(), Theme.Symbol.ID_CARD));
         card.add(sessionLine("Login", "@" + profile.login(), Theme.Symbol.PROFILE));
@@ -123,7 +126,9 @@ public final class CurrentUserProfilePanel extends JPanel {
         var save = Theme.actionButton("Enregistrer", Theme.Symbol.SAVE, true);
         cancel.addActionListener(event -> { fill(); setEditable(false); });
         save.addActionListener(event -> saveProfile());
-        actions.add(cancel); actions.add(save); card.add(actions);
+        actions.add(cancel);
+        actions.add(save);
+        card.add(actions);
         return card;
     }
 
@@ -161,7 +166,8 @@ public final class CurrentUserProfilePanel extends JPanel {
         var content = new JLabel("<html>" + html(value) + "</html>");
         content.setFont(Theme.font(java.awt.Font.PLAIN, 12));
         content.setForeground(Theme.TEXT);
-        line.add(key, BorderLayout.NORTH); line.add(content, BorderLayout.CENTER);
+        line.add(key, BorderLayout.NORTH);
+        line.add(content, BorderLayout.CENTER);
         return line;
     }
 
@@ -176,7 +182,8 @@ public final class CurrentUserProfilePanel extends JPanel {
         var content = new JLabel("<html>" + html(display(value)) + "</html>", JLabel.RIGHT);
         content.setFont(Theme.font(java.awt.Font.PLAIN, 12));
         content.setForeground(Theme.TEXT);
-        line.add(key, BorderLayout.WEST); line.add(content, BorderLayout.CENTER);
+        line.add(key, BorderLayout.WEST);
+        line.add(content, BorderLayout.CENTER);
         return line;
     }
 
@@ -185,7 +192,9 @@ public final class CurrentUserProfilePanel extends JPanel {
         caption.setFont(Theme.font(java.awt.Font.BOLD, 13));
         caption.setAlignmentX(LEFT_ALIGNMENT);
         field.setMaximumSize(new Dimension(Integer.MAX_VALUE, Theme.FIELD_HEIGHT));
-        card.add(caption); card.add(field); card.add(javax.swing.Box.createVerticalStrut(Theme.SPACE_XS));
+        card.add(caption);
+        card.add(field);
+        card.add(javax.swing.Box.createVerticalStrut(Theme.SPACE_XS));
     }
 
     private void saveProfile() {
@@ -193,7 +202,8 @@ public final class CurrentUserProfilePanel extends JPanel {
             profile = service.updateCurrentProfile(new UserProfileUpdateRequest(nom.getText(), prenom.getText(),
                     email.getText(), adresse.getText(), cin.getText(), telephone.getText(),
                     profile.sexe(), naissance.getDate()));
-            setEditable(false); profileChanged.run();
+            setEditable(false);
+            profileChanged.run();
             Alert.success(this, "Profil mis à jour avec succès.");
         } catch (RuntimeException exception) {
             Alert.error(this, exception.getMessage());
@@ -201,15 +211,19 @@ public final class CurrentUserProfilePanel extends JPanel {
     }
 
     private void fill() {
-        nom.setText(safe(profile.nom())); prenom.setText(safe(profile.prenom()));
-        email.setText(safe(profile.email())); telephone.setText(safe(profile.telephone()));
-        cin.setText(safe(profile.cin())); adresse.setText(safe(profile.adresse()));
+        nom.setText(safe(profile.nom()));
+        prenom.setText(safe(profile.prenom()));
+        email.setText(safe(profile.email()));
+        telephone.setText(safe(profile.telephone()));
+        cin.setText(safe(profile.cin()));
+        adresse.setText(safe(profile.adresse()));
         naissance.setDate(profile.dateNaissance());
     }
 
     private void setEditable(boolean editable) {
         for (var field : new CustomTextField[]{nom, prenom, email, telephone, cin, adresse}) {
-            field.setEditable(editable); field.setEnabled(editable);
+            field.setEditable(editable);
+            field.setEnabled(editable);
         }
         naissance.setEditable(editable);
     }
@@ -222,7 +236,9 @@ public final class CurrentUserProfilePanel extends JPanel {
     }
 
     private static CustomTextField field(String hint) {
-        var value = new CustomTextField(hint); Theme.style(value); return value;
+        var value = new CustomTextField(hint);
+        Theme.style(value);
+        return value;
     }
 
     private static CustomDateField birthDateField() {

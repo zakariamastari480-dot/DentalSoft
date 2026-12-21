@@ -13,6 +13,8 @@ import ma.dentalPro.dto.patient.response.PatientPageDto;
 import ma.dentalPro.dto.security.authentication.UserPrincipal;
 import ma.dentalPro.service.ordonnance.OrdonnanceService;
 import ma.dentalPro.service.security.authentication.api.AuthService;
+import ma.dentalPro.ui.billing.BillingModulePanel;
+import ma.dentalPro.ui.billing.MainBillingFrame;
 import ma.dentalPro.ui.modules.authentication.controller.api.LoginController;
 import ma.dentalPro.ui.modules.authentication.view.CurrentUserProfilePanel;
 import ma.dentalPro.ui.modules.patient.controller.api.PatientController;
@@ -29,6 +31,7 @@ import ma.dentalPro.ui.view.palette.layout.ContextSidebar;
  */
 public class PatientWorkspaceFrame extends JFrame implements PatientsView.Actions {
     private static final String PATIENTS = "PATIENTS";
+    private static final String FACTURES = "FACTURES";
     private static final String ORDONNANCES = "ORDONNANCES";
     private final PatientController controller;
     private final OrdonnanceService ordonnanceService;
@@ -38,6 +41,7 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
     private final JPanel content = new JPanel(cards);
     private final ContextSidebar contextSidebar = new ContextSidebar();
     private final PatientsView patientsView;
+    private final BillingModulePanel billingModulePanel;
     private final AppSidebar sidebar;
     private final javax.swing.Timer sessionTimer;
     private DefaultTableModel ordonnancesModel;
@@ -53,8 +57,10 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
         setExtendedState(JFrame.MAXIMIZED_BOTH);
 
         patientsView = new PatientsView(principal, this);
+        billingModulePanel = new BillingModulePanel(MainBillingFrame::openConnection);
         content.setBackground(Theme.BACKGROUND);
         content.add(patientsView, PATIENTS);
+        content.add(billingModulePanel, FACTURES);
         content.add(buildOrdonnancesPanel(), ORDONNANCES);
         var shell = new JPanel(new BorderLayout());
         shell.setBackground(Theme.BACKGROUND);
@@ -161,6 +167,7 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
     private void navigateMain(String page) {
         switch (page) {
             case PATIENTS -> showPatients();
+            case FACTURES -> showFactures();
             case ORDONNANCES -> showOrdonnances();
             case "PROFILE" -> showCurrentProfile();
             default -> showPatients();
@@ -177,6 +184,13 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
         cards.show(content, PATIENTS);
         sidebar.select(PATIENTS);
         configurePatientContext();
+    }
+
+    private void showFactures() {
+        billingModulePanel.refreshAllAsync();
+        cards.show(content, FACTURES);
+        sidebar.select(FACTURES);
+        configureBillingContext();
     }
 
     private void showOrdonnances() {
@@ -344,6 +358,15 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
         antecedents.addActionListener(e -> showAntecedents());
         refresh.addActionListener(e -> patientsView.refresh());
         contextSidebar.setActions(add, antecedents, refresh);
+        contextSidebar.setVisible(true);
+    }
+
+    private void configureBillingContext() {
+        var refresh = Theme.actionButton("Actualiser", Theme.Symbol.REFRESH, true);
+        var back = Theme.actionButton("Retour aux patients", Theme.Symbol.BACK, false);
+        refresh.addActionListener(e -> billingModulePanel.refreshAllAsync());
+        back.addActionListener(e -> showPatients());
+        contextSidebar.setActions(refresh, back);
         contextSidebar.setVisible(true);
     }
 

@@ -17,7 +17,6 @@ import javafx.scene.Scene;
 import ma.dentalPro.config.ApplicationContext;
 import ma.dentalPro.domain.cabinet.Cabinet;
 import ma.dentalPro.domain.enums.RoleType;
-import ma.dentalPro.dto.patient.response.AntecedentDto;
 import ma.dentalPro.dto.patient.response.PatientPageDto;
 import ma.dentalPro.dto.security.authentication.UserPrincipal;
 import ma.dentalPro.service.api.cabinet.CabinetService;
@@ -59,7 +58,7 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
     private final CardLayout cards = new CardLayout();
     private final JPanel content = new JPanel(cards);
     private final ContextSidebar contextSidebar = new ContextSidebar();
-    private PatientsView patientsView;
+    private final PatientsView patientsView;
     private final AppSidebar sidebar;
     private final javax.swing.Timer sessionTimer;
 
@@ -99,18 +98,21 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
         sessionTimer.start();
     }
 
-    @Override public PatientPageDto loadPage(int page, String search) {
+    @Override
+    public PatientPageDto loadPage(int page, String search) {
         return controller.loadPage(page, search);
     }
 
-    @Override public PatientPageDto loadPage(int page, String search,
-                                             ma.dentalPro.dto.patient.request.PatientSortField sortField,
-                                             ma.dentalPro.dto.patient.request.SortDirection direction,
-                                             ma.dentalPro.dto.patient.request.PatientGroupField groupField) {
+    @Override
+    public PatientPageDto loadPage(int page, String search,
+                                   ma.dentalPro.dto.patient.request.PatientSortField sortField,
+                                   ma.dentalPro.dto.patient.request.SortDirection direction,
+                                   ma.dentalPro.dto.patient.request.PatientGroupField groupField) {
         return controller.loadPage(page, search, sortField, direction, groupField);
     }
 
-    @Override public void addPatient() {
+    @Override
+    public void addPatient() {
         try {
             var doctorId = principal.role() == RoleType.MEDECIN ? principal.id() : null;
             var form = PatientFormPanel.create(
@@ -133,7 +135,8 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
         }
     }
 
-    @Override public void editPatient(long patientId) {
+    @Override
+    public void editPatient(long patientId) {
         var form = PatientFormPanel.edit(
                 controller.findById(patientId),
                 controller.getAntecedentsDisponibles(),
@@ -150,7 +153,8 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
         configureBackContext();
     }
 
-    @Override public void deletePatient(long patientId) {
+    @Override
+    public void deletePatient(long patientId) {
         if (Alert.confirm(this, "Supprimer définitivement ce patient et son dossier ?")) {
             var patient = controller.findById(patientId);
             controller.delete(patientId);
@@ -163,13 +167,15 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
         Alert.info(this, action + " enregistrée pour le patient « " + patientName + " ».");
     }
 
-    @Override public void showDetails(long patientId) {
+    @Override
+    public void showDetails(long patientId) {
         showPage("DETAILS", new PatientDetailsPanel(controller.findById(patientId),
                 this::showPatients, () -> showMedicalRecord(patientId), () -> editPatient(patientId)));
         configureBackContext();
     }
 
-    @Override public void showMedicalRecord(long patientId) {
+    @Override
+    public void showMedicalRecord(long patientId) {
         var patient = controller.findById(patientId);
         var patientRdvs = controller.getRendezVousByPatient(patientId);
         showPage("RECORD", new MedicalRecordPanel(
@@ -721,59 +727,14 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
             previewFields.get("Statut du cabinet").setText(String.valueOf(cmbStatut.getSelectedItem()));
         };
 
-        // =============== LIVE PREVIEW ===============
-        javax.swing.event.DocumentListener liveSync = new javax.swing.event.DocumentListener() {
-            @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { refreshPreview.run(); }
-            @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { refreshPreview.run(); }
-            @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { refreshPreview.run(); }
-        };
+        refreshPreview.run();
 
-        for (JTextField field : new JTextField[]{
-                txtNom, txtAdresse, txtSpecialite, txtTelephone,
-                txtEmail, txtHoraires, txtVille, txtCodePostal,
-                txtJoursTravail, txtHeureDebut, txtHeureFin,
-                txtTarifDefaut
-        }) {
-            field.getDocument().addDocumentListener(liveSync);
-        }
-
-        cmbStatut.addActionListener(e -> refreshPreview.run());
-        cmbDureeConsult.addActionListener(e -> refreshPreview.run());
-        cmbPause.addActionListener(e -> refreshPreview.run());
-        cmbDevise.addActionListener(e -> refreshPreview.run());
-
-        // =============== EDITABLE STATE ===============
-        AtomicBoolean editingEnabled = new AtomicBoolean(false);
-        JComponent[] editableControls = new JComponent[]{
-                txtNom, txtAdresse, txtSpecialite, txtTelephone,
-                txtEmail, txtHoraires, txtVille, txtCodePostal,
-                txtJoursTravail, txtHeureDebut, txtHeureFin,
-                txtTarifDefaut, cmbDureeConsult, cmbPause,
-                cmbDevise, cmbStatut, btnChoisirLogo
-        };
-
-        Runnable applyEditableState = () -> {
-            boolean editable = editingEnabled.get();
-            for (JComponent comp : editableControls) {
-                if (comp instanceof JTextField tf) {
-                    tf.setEditable(editable);
-                    tf.setBackground(editable ? white : new Color(236, 241, 246));
-                    tf.setBorder(BorderFactory.createCompoundBorder(
-                            BorderFactory.createLineBorder(editable ? teal : border, editable ? 2 : 1),
-                            new EmptyBorder(7, 10, 7, 10)
-                    ));
-                }
-                comp.setEnabled(editable);
-            }
-            if (editable) {
-                SwingUtilities.invokeLater(txtNom::requestFocusInWindow);
-            }
-        };
-
-        // =============== CHOOSE LOGO ===============
+        // =============== LOGO PICKER ===============
         btnChoisirLogo.addActionListener(e -> {
             JFileChooser chooser = new JFileChooser();
-            chooser.setFileFilter(new FileNameExtensionFilter("Images PNG, JPG, JPEG", "png", "jpg", "jpeg"));
+            chooser.setDialogTitle("Choisir le logo du cabinet");
+            chooser.setFileFilter(new FileNameExtensionFilter(
+                    "Images (PNG, JPG, JPEG)", "png", "jpg", "jpeg"));
             if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
                 File selected = chooser.getSelectedFile();
                 txtLogoPath.setText(selected.getAbsolutePath());
@@ -785,159 +746,66 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
                         lblLogoPreview.setIcon(new ImageIcon(scaled));
                     }
                 } catch (Exception ex) {
-                    lblLogoPreview.setIcon(null);
-                    lblLogoPreview.setText("Image");
+                    Alert.error(this, "Impossible de charger l'image : " + ex.getMessage());
                 }
                 refreshPreview.run();
             }
         });
 
-        // =============== ACTION BUTTONS ===============
-        JButton btnEnregistrer = new JButton("Enregistrer");
-        btnEnregistrer.setFont(bold);
-        btnEnregistrer.setForeground(white);
-        btnEnregistrer.setBackground(navy);
-        btnEnregistrer.setOpaque(true);
-        btnEnregistrer.setFocusPainted(false);
-        btnEnregistrer.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnEnregistrer.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(navy),
-                new EmptyBorder(9, 14, 9, 14)
-        ));
+        // =============== LISTENERS ===============
+        javax.swing.event.DocumentListener docListener = new javax.swing.event.DocumentListener() {
+            @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { refreshPreview.run(); }
+            @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { refreshPreview.run(); }
+            @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { refreshPreview.run(); }
+        };
+        for (JTextField field : new JTextField[]{
+                txtNom, txtAdresse, txtSpecialite, txtTelephone, txtEmail,
+                txtHoraires, txtVille, txtCodePostal, txtHeureDebut,
+                txtHeureFin, txtTarifDefaut
+        }) {
+            field.getDocument().addDocumentListener(docListener);
+        }
+        cmbDureeConsult.addActionListener(e -> refreshPreview.run());
+        cmbPause.addActionListener(e -> refreshPreview.run());
+        cmbDevise.addActionListener(e -> refreshPreview.run());
+        cmbStatut.addActionListener(e -> refreshPreview.run());
 
-        JButton btnModifier = new JButton("Modifier les informations");
-        btnModifier.setFont(bold);
-        btnModifier.setForeground(navy);
-        btnModifier.setBackground(lightBlue);
-        btnModifier.setOpaque(true);
-        btnModifier.setFocusPainted(false);
-        btnModifier.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnModifier.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(navy),
-                new EmptyBorder(9, 14, 9, 14)
-        ));
+        // =============== CENTER GRID ===============
+        JPanel leftColumn = new JPanel(new BorderLayout(0, 14));
+        leftColumn.setBackground(bg);
+        leftColumn.add(infoCard, BorderLayout.NORTH);
+        leftColumn.add(paramsCard, BorderLayout.CENTER);
 
-        JButton btnReinitialiser = new JButton("Réinitialiser");
-        btnReinitialiser.setFont(bold);
-        btnReinitialiser.setForeground(navy);
-        btnReinitialiser.setBackground(white);
-        btnReinitialiser.setOpaque(true);
-        btnReinitialiser.setFocusPainted(false);
-        btnReinitialiser.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnReinitialiser.setBorder(BorderFactory.createCompoundBorder(
+        JPanel centerPanel = new JPanel(new BorderLayout(14, 0));
+        centerPanel.setBackground(bg);
+        centerPanel.add(leftColumn, BorderLayout.CENTER);
+        centerPanel.add(previewCard, BorderLayout.EAST);
+        previewCard.setPreferredSize(new Dimension(350, 0));
+
+        // =============== FOOTER ACTIONS ===============
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        footer.setBackground(bg);
+
+        JButton btnReset = new JButton("Réinitialiser");
+        btnReset.setFont(bold);
+        btnReset.setForeground(navy);
+        btnReset.setBackground(white);
+        btnReset.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(border),
-                new EmptyBorder(9, 14, 9, 14)
+                new EmptyBorder(10, 18, 10, 18)
         ));
+        btnReset.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
-        JButton btnImprimer = new JButton("Imprimer la fiche cabinet");
-        btnImprimer.setFont(bold);
-        btnImprimer.setForeground(navy);
-        btnImprimer.setBackground(white);
-        btnImprimer.setOpaque(true);
-        btnImprimer.setFocusPainted(false);
-        btnImprimer.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnImprimer.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(border),
-                new EmptyBorder(9, 14, 9, 14)
-        ));
+        JButton btnSave = new JButton("Enregistrer les modifications");
+        btnSave.setFont(bold);
+        btnSave.setForeground(white);
+        btnSave.setBackground(teal);
+        btnSave.setFocusPainted(false);
+        btnSave.setBorderPainted(false);
+        btnSave.setBorder(new EmptyBorder(10, 22, 10, 22));
+        btnSave.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
-        JPanel actionsBar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 5));
-        actionsBar.setBackground(bg);
-
-        actionsBar.add(btnEnregistrer);
-        actionsBar.add(btnModifier);
-        actionsBar.add(btnReinitialiser);
-        actionsBar.add(btnImprimer);
-
-        // =============== MODIFY ===============
-        btnModifier.addActionListener(e -> {
-            boolean nextState = !editingEnabled.get();
-            editingEnabled.set(nextState);
-            applyEditableState.run();
-            btnModifier.setText(nextState ? "Édition activée" : "Modifier les informations");
-            badge.setText("CABINET  |  ID #" + currentCabinet.getIdCabinet()
-                    + (nextState ? "  • Édition" : "  • Lecture"));
-            refreshPreview.run();
-        });
-
-        // =============== SAVE ===============
-        btnEnregistrer.addActionListener(e -> {
-            if (!editingEnabled.get()) {
-                Alert.warning(this, "Cliquez d'abord sur « Modifier les informations » pour activer la modification.");
-                return;
-            }
-
-            String nom = txtNom.getText().trim();
-            String adresse = txtAdresse.getText().trim();
-
-            if (nom.isEmpty() || adresse.isEmpty()) {
-                Alert.warning(this, "Le nom du cabinet et l'adresse complète sont obligatoires.");
-                return;
-            }
-
-            currentCabinet.setNom(nom);
-            currentCabinet.setAdresse(adresse);
-
-            try {
-                CabinetService cabinetService = resolveCabinetService();
-                if (cabinetService != null) {
-                    Cabinet saved = cabinetService.enregistrerOuMettreAJour(currentCabinet);
-                    currentCabinet.setIdCabinet(saved.getIdCabinet());
-                    currentCabinet.setNom(saved.getNom());
-                    currentCabinet.setAdresse(saved.getAdresse());
-                    badge.setText("CABINET  |  ID #" + currentCabinet.getIdCabinet() + "  • Lecture");
-                    txtNom.setText(currentCabinet.getNom());
-                    txtAdresse.setText(currentCabinet.getAdresse());
-                }
-
-                prefs.put("cabinet.nom", currentCabinet.getNom());
-                prefs.put("cabinet.adresse", currentCabinet.getAdresse());
-                prefs.put("cabinet.specialite", txtSpecialite.getText().trim());
-                prefs.put("cabinet.telephone", txtTelephone.getText().trim());
-                prefs.put("cabinet.email", txtEmail.getText().trim());
-                prefs.put("cabinet.horaires", txtHoraires.getText().trim());
-                prefs.put("cabinet.ville", txtVille.getText().trim());
-                prefs.put("cabinet.cp", txtCodePostal.getText().trim());
-                prefs.put("cabinet.logo", txtLogoPath.getText().trim());
-                prefs.put("cabinet.duree", String.valueOf(cmbDureeConsult.getSelectedItem()));
-                prefs.put("cabinet.pause", String.valueOf(cmbPause.getSelectedItem()));
-                prefs.put("cabinet.jours", txtJoursTravail.getText().trim());
-                prefs.put("cabinet.debut", txtHeureDebut.getText().trim());
-                prefs.put("cabinet.fin", txtHeureFin.getText().trim());
-                prefs.put("cabinet.devise", String.valueOf(cmbDevise.getSelectedItem()));
-                prefs.put("cabinet.tarif", txtTarifDefaut.getText().trim());
-                prefs.put("cabinet.statut", String.valueOf(cmbStatut.getSelectedItem()));
-
-                editingEnabled.set(false);
-                btnModifier.setText("Modifier les informations");
-                applyEditableState.run();
-                refreshPreview.run();
-                Alert.info(this, "Informations du cabinet enregistrées avec succès.");
-            } catch (Exception ex) {
-                Alert.error(this, "Erreur lors de l'enregistrement : " + ex.getMessage());
-            }
-        });
-
-        // =============== RESET ===============
-        btnReinitialiser.addActionListener(e -> {
-            prefs.remove("cabinet.nom");
-            prefs.remove("cabinet.adresse");
-            prefs.remove("cabinet.specialite");
-            prefs.remove("cabinet.telephone");
-            prefs.remove("cabinet.email");
-            prefs.remove("cabinet.horaires");
-            prefs.remove("cabinet.ville");
-            prefs.remove("cabinet.cp");
-            prefs.remove("cabinet.logo");
-            prefs.remove("cabinet.duree");
-            prefs.remove("cabinet.pause");
-            prefs.remove("cabinet.jours");
-            prefs.remove("cabinet.debut");
-            prefs.remove("cabinet.fin");
-            prefs.remove("cabinet.devise");
-            prefs.remove("cabinet.tarif");
-            prefs.remove("cabinet.statut");
-
+        btnReset.addActionListener(e -> {
             txtNom.setText(defaultNom);
             txtAdresse.setText(defaultAdresse);
             txtSpecialite.setText("Chirurgie dentaire");
@@ -947,10 +815,8 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
             txtVille.setText("Rabat");
             txtCodePostal.setText("10000");
             txtLogoPath.setText("");
-
             lblLogoPreview.setIcon(null);
             lblLogoPreview.setText("DENTALPRO");
-
             cmbDureeConsult.setSelectedItem("30 min");
             cmbPause.setSelectedItem("15 min");
             txtJoursTravail.setText("Lundi - Samedi");
@@ -959,188 +825,153 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
             cmbDevise.setSelectedItem("MAD");
             txtTarifDefaut.setText("300");
             cmbStatut.setSelectedItem("Actif");
-
-            editingEnabled.set(true);
-            btnModifier.setText("Édition activée");
-            badge.setText("CABINET  |  ID #" + currentCabinet.getIdCabinet() + "  • Édition");
-            applyEditableState.run();
             refreshPreview.run();
         });
 
-        // =============== PRINT ===============
-        btnImprimer.addActionListener(e -> {
-            refreshPreview.run();
-            JTextArea printArea = new JTextArea();
-            printArea.setText(
-                    "FICHE CABINET DENTAIRE\n" +
-                            "======================\n" +
-                            "Nom de l'établissement : " + previewFields.get("Nom de l'établissement").getText() + "\n" +
-                            "Adresse : " + previewFields.get("Adresse").getText() + "\n" +
-                            "Spécialité : " + previewFields.get("Spécialité").getText() + "\n" +
-                            "Téléphone : " + previewFields.get("Téléphone").getText() + "\n" +
-                            "Email : " + previewFields.get("Email").getText() + "\n" +
-                            "Horaires : " + previewFields.get("Horaires").getText() + "\n" +
-                            "Jours de travail : " + txtJoursTravail.getText().trim() + "\n" +
-                            "Statut : " + previewFields.get("Statut du cabinet").getText() + "\n"
-            );
-            try {
-                printArea.print();
-            } catch (Exception ex) {
-                Alert.error(this, "Impression impossible : " + ex.getMessage());
+        btnSave.addActionListener(e -> {
+            String nom = txtNom.getText().trim();
+            String adresse = txtAdresse.getText().trim();
+            if (nom.isEmpty() || adresse.isEmpty()) {
+                Alert.error(this, "Le nom du cabinet et l'adresse sont obligatoires.");
+                return;
             }
+            prefs.put("cabinet.nom", nom);
+            prefs.put("cabinet.adresse", adresse);
+            prefs.put("cabinet.specialite", txtSpecialite.getText().trim());
+            prefs.put("cabinet.telephone", txtTelephone.getText().trim());
+            prefs.put("cabinet.email", txtEmail.getText().trim());
+            prefs.put("cabinet.horaires", txtHoraires.getText().trim());
+            prefs.put("cabinet.ville", txtVille.getText().trim());
+            prefs.put("cabinet.cp", txtCodePostal.getText().trim());
+            prefs.put("cabinet.logo", txtLogoPath.getText().trim());
+            prefs.put("cabinet.duree", String.valueOf(cmbDureeConsult.getSelectedItem()));
+            prefs.put("cabinet.pause", String.valueOf(cmbPause.getSelectedItem()));
+            prefs.put("cabinet.jours", txtJoursTravail.getText().trim());
+            prefs.put("cabinet.debut", txtHeureDebut.getText().trim());
+            prefs.put("cabinet.fin", txtHeureFin.getText().trim());
+            prefs.put("cabinet.devise", String.valueOf(cmbDevise.getSelectedItem()));
+            prefs.put("cabinet.tarif", txtTarifDefaut.getText().trim());
+            prefs.put("cabinet.statut", String.valueOf(cmbStatut.getSelectedItem()));
+
+            currentCabinet.setNom(nom);
+            currentCabinet.setAdresse(adresse);
+
+            CabinetService cabinetService = resolveCabinetService();
+            if (cabinetService != null) {
+                try {
+                    cabinetService.mettreAJourCabinet(currentCabinet);
+                } catch (Exception ex) {
+                    Alert.error(this, "Sauvegarde locale OK, mais erreur base : " + ex.getMessage());
+                    return;
+                }
+            }
+            Alert.success(this, "Paramètres du cabinet enregistrés avec succès.");
         });
 
-        // =============== LEFT COLUMN ===============
-        JPanel leftColumn = new JPanel(new BorderLayout(0, 15));
-        leftColumn.setBackground(bg);
+        footer.add(btnReset);
+        footer.add(btnSave);
 
-        JPanel leftContent = new JPanel();
-        leftContent.setLayout(new BoxLayout(leftContent, BoxLayout.Y_AXIS));
-        leftContent.setBackground(bg);
-
-        infoCard.setAlignmentX(Component.LEFT_ALIGNMENT);
-        paramsCard.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        leftContent.add(infoCard);
-        leftContent.add(Box.createVerticalStrut(15));
-        leftContent.add(paramsCard);
-
-        leftColumn.add(leftContent, BorderLayout.NORTH);
-
-        // =============== BODY ===============
-        JPanel centerBody = new JPanel(new GridLayout(1, 2, 15, 0));
-        centerBody.setBackground(bg);
-        centerBody.add(leftColumn);
-        centerBody.add(previewCard);
-
-        JScrollPane bodyScroll = new JScrollPane(centerBody);
-        bodyScroll.setBorder(null);
-        bodyScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        bodyScroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
-        bodyScroll.getVerticalScrollBar().setUnitIncrement(18);
-        bodyScroll.getViewport().setBackground(bg);
-
-        // =============== FINAL ASSEMBLY ===============
         root.add(header, BorderLayout.NORTH);
-        root.add(bodyScroll, BorderLayout.CENTER);
-        root.add(actionsBar, BorderLayout.SOUTH);
-
-        applyEditableState.run();
-        refreshPreview.run();
+        root.add(new JScrollPane(centerPanel), BorderLayout.CENTER);
+        root.add(footer, BorderLayout.SOUTH);
 
         return root;
     }
 
     private void configureModuleContext(String module) {
-        var back = Theme.actionButton("Retour aux patients", Theme.Symbol.BACK, false);
-        back.addActionListener(e -> showPatients());
-        if (AGENDA.equals(module) && agendaFxView != null) {
-            var refreshAgenda = Theme.actionButton("Actualiser l'agenda", Theme.Symbol.REFRESH, true);
-            refreshAgenda.addActionListener(e -> Platform.runLater(agendaFxView::rafraichirTout));
-            contextSidebar.setActions(refreshAgenda, back);
-        } else {
-            contextSidebar.setActions(back);
+        contextSidebar.clearActions();
+        switch (module) {
+            case AGENDA -> contextSidebar.setSection("Agenda");
+            case FILE_ATTENTE -> contextSidebar.setSection("File d'attente");
+            case RAPPELS -> contextSidebar.setSection("Rappels");
+            case USERS -> contextSidebar.setSection("Utilisateurs");
+            case CABINET -> contextSidebar.setSection("Cabinet");
+            default -> configurePatientContext();
         }
-        contextSidebar.setVisible(true);
-    }
-
-    private void handleUserMenu(String command) {
-        if ("LOGOUT".equals(command)) logout();
-        else navigateMain(command);
     }
 
     private void showPatients() {
-        if (patientsView == null) {
-            patientsView = new PatientsView(principal, this);
-            content.add(patientsView, PATIENTS);
-        } else {
-            patientsView.refresh();
-        }
         cards.show(content, PATIENTS);
         sidebar.select(PATIENTS);
         configurePatientContext();
     }
 
-    private void showAntecedents() {
-        var view = new AntecedentsView(new AntecedentsView.Actions() {
-            @Override public java.util.List<AntecedentDto> load() {
-                return controller.getAllAntecedents();
-            }
-            @Override public void add() {
-                AntecedentFormDialog.show(PatientWorkspaceFrame.this, null,
-                        item -> { controller.saveAntecedent(item); showAntecedents(); });
-            }
-            @Override public void edit(AntecedentDto item) {
-                AntecedentFormDialog.show(PatientWorkspaceFrame.this, item,
-                        updated -> { controller.updateAntecedent(updated); showAntecedents(); });
-            }
-            @Override public void delete(AntecedentDto item) {
-                if (Alert.confirm(PatientWorkspaceFrame.this,
-                        "Supprimer l'antécédent « " + item.libelle() + " » ?")) {
-                    controller.deleteAntecedent(item.id());
-                    showAntecedents();
-                }
-            }
-            @Override public void back() { showPatients(); }
-        });
-        showPage("ANTECEDENTS", view);
-        configureBackContext();
-    }
-
     private void showCurrentProfile() {
-        var profile = new CurrentUserProfilePanel(authService, () -> {
-            var updatedPrincipal = authService.getCurrentPrincipal();
-            var refreshed = new PatientWorkspaceFrame(controller, updatedPrincipal);
-            refreshed.setVisible(true); dispose();
-        });
-        showPage("PROFILE", profile); sidebar.select("PROFILE"); configureBackContext();
+        try {
+            showPage("PROFILE", new CurrentUserProfilePanel(authService, this::refreshHeader));
+            sidebar.select("PROFILE");
+            configureBackContext();
+        } catch (RuntimeException exception) {
+            Alert.error(this, errorMessage(exception, "Impossible d’ouvrir le profil utilisateur."));
+        }
     }
 
-    private void logout() {
-        if (!Alert.confirm(this, "Voulez-vous fermer votre session ?")) return;
-        sessionTimer.stop();
-        authService.logout(); dispose();
-        ApplicationContext.getInstance().getBean(LoginController.class).showLoginView();
+    private void showPage(String name, JComponent page) {
+        content.add(page, name);
+        cards.show(content, name);
     }
 
-    private void expireSession() {
-        Alert.warning(this, "Votre session a expiré. Veuillez vous reconnecter.");
-        authService.logout(); dispose();
-        ApplicationContext.getInstance().getBean(LoginController.class).showLoginView();
+    private void refreshHeader() {
+        var shell = (JPanel) getContentPane();
+        var layout = (BorderLayout) shell.getLayout();
+        var previous = layout.getLayoutComponent(BorderLayout.NORTH);
+        if (previous != null) {
+            shell.remove(previous);
+        }
+        var current = authService.getCurrentPrincipal();
+        shell.add(new AppHeader(current == null ? principal : current, this::handleUserMenu), BorderLayout.NORTH);
+        shell.revalidate();
+        shell.repaint();
     }
 
     private void configurePatientContext() {
-        var add = Theme.actionButton("Nouveau patient", Theme.Symbol.ADD, true);
-        var antecedents = Theme.actionButton("Gérer les antécédents", Theme.Symbol.ANTECEDENT, false);
-        var refresh = Theme.actionButton("Actualiser la liste", Theme.Symbol.REFRESH, false);
-        add.addActionListener(e -> addPatient());
-        antecedents.addActionListener(e -> showAntecedents());
-        refresh.addActionListener(e -> patientsView.refresh());
-        contextSidebar.setActions(add, antecedents, refresh);
-        contextSidebar.setVisible(true);
+        contextSidebar.setSection("Patients");
+        contextSidebar.clearActions();
+        if (patientsView.canCreate()) {
+            contextSidebar.addAction("Nouveau patient", Theme.Symbol.ADD, this::addPatient);
+        }
+        contextSidebar.addAction("Actualiser la liste", Theme.Symbol.REFRESH, patientsView::refresh);
     }
 
     private void configureBackContext() {
-        var back = Theme.actionButton("Retour aux patients", Theme.Symbol.BACK, false);
-        back.addActionListener(e -> showPatients());
-        contextSidebar.setActions(back);
+        contextSidebar.setSection("Navigation");
+        contextSidebar.clearActions();
+        contextSidebar.addAction("Retour à la liste", Theme.Symbol.BACK, this::showPatients);
     }
 
-    private void showPage(String name, JPanel panel) {
-        content.add(panel, name);
-        cards.show(content, name);
-        content.revalidate();
-        content.repaint();
-    }
-
-    private String errorMessage(Throwable error, String fallback) {
-        var current = error;
-        while (current != null) {
-            if (current.getMessage() != null && !current.getMessage().isBlank()) {
-                return current.getMessage();
-            }
-            current = current.getCause();
+    private void handleUserMenu(String action) {
+        if ("PROFILE".equals(action)) {
+            showCurrentProfile();
+        } else if ("LOGOUT".equals(action)) {
+            logout();
         }
-        return fallback;
+    }
+
+    private void expireSession() {
+        Alert.info(this, "Session expirée après 30 minutes d’inactivité.");
+        logout();
+    }
+
+    private void logout() {
+        sessionTimer.stop();
+        authService.logout();
+        dispose();
+        var loginController = ApplicationContext.getInstance().getBean(LoginController.class);
+        if (loginController != null) {
+            loginController.showLoginView();
+        }
+    }
+
+    private String errorMessage(RuntimeException exception, String fallback) {
+        var message = exception.getMessage();
+        return (message == null || message.isBlank()) ? fallback : message;
+    }
+
+    @Override
+    public void dispose() {
+        if (sessionTimer != null) {
+            sessionTimer.stop();
+        }
+        super.dispose();
     }
 }
