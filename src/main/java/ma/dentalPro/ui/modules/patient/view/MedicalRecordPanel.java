@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import ma.dentalPro.dto.patient.response.PatientDetailsDto;
@@ -17,21 +18,44 @@ public class MedicalRecordPanel extends JPanel {
             DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final List<?> rendezVous;
+    private final Object ordonnanceService;
+    private final Long dossierId;
+    private DefaultTableModel ordonnancesModel;
+    private JLabel ordonnancesCountLabel;
 
     public MedicalRecordPanel(PatientDetailsDto patient, Runnable back) {
-        this(patient, Collections.emptyList(), back, null);
+        this(patient, Collections.emptyList(), back, null, null);
     }
 
     public MedicalRecordPanel(PatientDetailsDto patient, Runnable back, Runnable edit) {
-        this(patient, Collections.emptyList(), back, edit);
+        this(patient, Collections.emptyList(), back, edit, null);
     }
 
     public MedicalRecordPanel(PatientDetailsDto patient,
                               List<?> rendezVous,
                               Runnable back,
                               Runnable edit) {
+        this(patient, rendezVous, back, edit, null);
+    }
+
+    public MedicalRecordPanel(PatientDetailsDto patient,
+                              Runnable back,
+                              Runnable edit,
+                              Object ordonnanceService) {
+        this(patient, Collections.emptyList(), back, edit, ordonnanceService);
+    }
+
+    public MedicalRecordPanel(PatientDetailsDto patient,
+                              List<?> rendezVous,
+                              Runnable back,
+                              Runnable edit,
+                              Object ordonnanceService) {
         super(new BorderLayout(Theme.SPACE_MD, Theme.SPACE_MD));
         this.rendezVous = rendezVous == null ? Collections.emptyList() : rendezVous;
+        this.ordonnanceService = ordonnanceService;
+        this.dossierId = (patient != null && patient.dossierMedical() != null)
+                ? patient.dossierMedical().id()
+                : null;
 
         setBackground(Theme.BACKGROUND);
         setBorder(BorderFactory.createEmptyBorder(
@@ -40,6 +64,8 @@ public class MedicalRecordPanel extends JPanel {
         add(buildPatientProfile(patient), BorderLayout.WEST);
         add(buildMedicalTabs(), BorderLayout.CENTER);
         add(buildStatistics(), BorderLayout.SOUTH);
+
+        reloadOrdonnances();
     }
 
     private JPanel buildHeader(PatientDetailsDto patient, Runnable back, Runnable edit) {
@@ -130,8 +156,10 @@ public class MedicalRecordPanel extends JPanel {
                 buildRendezVousTab());
         addTab(tabs, "Consultations", Theme.Symbol.CONSULTATION,
                 "L'historique des consultations apparaîtra ici.");
-        addTab(tabs, "Ordonnances", Theme.Symbol.PRESCRIPTION,
-                "Les prescriptions et ordonnances apparaîtront ici.");
+
+        tabs.addTab("Ordonnances", Theme.symbol(Theme.Symbol.PRESCRIPTION, 17, Theme.PRIMARY),
+                buildOrdonnancesTab());
+
         addTab(tabs, "Certificats", Theme.Symbol.CERTIFICATE,
                 "Les certificats médicaux apparaîtront ici.");
         addTab(tabs, "Situation financière", Theme.Symbol.FINANCE,
@@ -205,6 +233,106 @@ public class MedicalRecordPanel extends JPanel {
         return rawDate.toString();
     }
 
+    private JPanel buildOrdonnancesTab() {
+        var panel = new JPanel(new BorderLayout(Theme.SPACE_SM, Theme.SPACE_SM));
+        panel.setBackground(Theme.SURFACE);
+        panel.setBorder(BorderFactory.createEmptyBorder(
+                Theme.SPACE_SM, Theme.SPACE_SM, Theme.SPACE_SM, Theme.SPACE_SM));
+
+        ordonnancesModel = new DefaultTableModel(
+                new Object[]{"ID", "Référence", "Consultation", "Date"}, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        var table = new JTable(ordonnancesModel);
+        table.setRowHeight(26);
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+
+        var actions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        actions.setOpaque(false);
+        var refreshBtn = Theme.actionButton("Actualiser", Theme.Symbol.REFRESH, false);
+        refreshBtn.addActionListener(_ -> reloadOrdonnances());
+        actions.add(refreshBtn);
+        panel.add(actions, BorderLayout.SOUTH);
+
+        return panel;
+    }
+
+    private void reloadOrdonnances() {
+        if (ordonnancesModel == null || ordonnanceService == null || dossierId == null) {
+            return;
+        }
+        new SwingWorker<List<?>, Void>() {
+            @Override
+            protected List<?> doInBackground() {
+                return fetchOrdonnances(ordonnanceService, dossierId);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    var rows = get();
+                    ordonnancesModel.setRowCount(0);
+                    for (var item : rows) {
+                        ordonnancesModel.addRow(mapOrdonnanceRow(item));
+                    }
+                    if (ordonnancesCountLabel != null) {
+                        ordonnancesCountLabel.setText(String.valueOf(rows.size()));
+                    }
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                }
+            }
+        }.execute();
+    }
+
+    private List<?> fetchOrdonnances(Object service, Long id) {
+        String[] candidates = {"findByDossierId", "findByDossierMedicalId", "getByDossierId", "findAllByDossierId"};
+        for (String name : candidates) {
+            try {
+                Method m = service.getClass().getMethod(name, Long.class);
+                Object result = m.invoke(service, id);
+                if (result instanceof List<?> list) {
+                    return list;
+                }
+            } catch (NoSuchMethodException ignored) {
+            } catch (Exception ex) {
+                ex.printStackTrace();
+                break;
+            }
+        }
+        return Collections.emptyList();
+    }
+
+    private Object[] mapOrdonnanceRow(Object item) {
+        if (item == null) {
+            return new Object[]{"-", "-", "-", "-"};
+        }
+        Object id = readProp(item, "id", "getId");
+        Object ref = readProp(item, "reference", "getReference", "numero", "getNumero");
+        Object consult = readProp(item, "consultationId", "getConsultationId", "idConsultation");
+        Object date = readProp(item, "dateEmission", "getDateEmission", "dateCreation", "getDateCreation");
+        return new Object[]{
+                value(id),
+                value(ref),
+                value(consult),
+                value(date)
+        };
+    }
+
+    private Object readProp(Object target, String... names) {
+        for (String name : names) {
+            try {
+                Method m = target.getClass().getMethod(name);
+                return m.invoke(target);
+            } catch (Exception ignored) {
+            }
+        }
+        return "-";
+    }
+
     private JPanel buildEmptyTabPanel(Theme.Symbol symbol, String emptyMessage) {
         var empty = new JPanel(new GridLayout(0, 1));
         empty.setBackground(Theme.SURFACE);
@@ -226,15 +354,18 @@ public class MedicalRecordPanel extends JPanel {
     private JPanel buildStatistics() {
         var footer = new JPanel(new FlowLayout(FlowLayout.CENTER, Theme.SPACE_MD, 0));
         footer.setOpaque(false);
-        footer.add(stat(String.valueOf(rendezVous.size()), "Rendez-vous", Theme.Symbol.APPOINTMENT));
-        footer.add(stat("0", "Consultations", Theme.Symbol.CONSULTATION));
-        footer.add(stat("0", "Ordonnances", Theme.Symbol.PRESCRIPTION));
-        footer.add(stat("0", "Certificats", Theme.Symbol.CERTIFICATE));
-        footer.add(stat("0,00 DH", "Solde", Theme.Symbol.FINANCE));
+        footer.add(stat(String.valueOf(rendezVous.size()), "Rendez-vous", Theme.Symbol.APPOINTMENT, null));
+        footer.add(stat("0", "Consultations", Theme.Symbol.CONSULTATION, null));
+
+        var ordCard = stat("0", "Ordonnances", Theme.Symbol.PRESCRIPTION, label -> ordonnancesCountLabel = label);
+        footer.add(ordCard);
+
+        footer.add(stat("0", "Certificats", Theme.Symbol.CERTIFICATE, null));
+        footer.add(stat("0,00 DH", "Solde", Theme.Symbol.FINANCE, null));
         return footer;
     }
 
-    private JPanel stat(String value, String label, Theme.Symbol symbol) {
+    private JPanel stat(String value, String label, Theme.Symbol symbol, Consumer<JLabel> captureLabel) {
         var card = new JPanel(new GridLayout(0, 1));
         card.setBackground(Theme.SURFACE);
         card.setPreferredSize(new Dimension(145, 62));
@@ -242,6 +373,9 @@ public class MedicalRecordPanel extends JPanel {
         var number = new JLabel(value, Theme.symbol(symbol, 15, Theme.ACCENT), JLabel.CENTER);
         number.setFont(Theme.font(Font.BOLD, 17));
         number.setForeground(Theme.PRIMARY);
+        if (captureLabel != null) {
+            captureLabel.accept(number);
+        }
         var caption = new JLabel(label, JLabel.CENTER);
         caption.setForeground(Theme.TEXT_MUTED);
         caption.setFont(Theme.font(Font.PLAIN, 11));
