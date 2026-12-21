@@ -28,6 +28,7 @@ public final class AppSidebar extends JPanel {
         menu.setOpaque(false);
         menu.setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_MD, 0, 0, 0));
         addItem(menu, "PATIENTS", "Patients", Theme.Symbol.PATIENT, navigation);
+        addItem(menu, "CONSULTATIONS", "Consultations", Theme.Symbol.PATIENT, navigation);
         addItem(menu, "FACTURES", "Factures", Theme.Symbol.REFRESH, navigation);
         addItem(menu, "ORDONNANCES", "Ordonnances", Theme.Symbol.ANTECEDENT, navigation);
 
@@ -79,8 +80,12 @@ public final class AppSidebar extends JPanel {
             }
         });
         button.addActionListener(event -> {
-            select(id);
             navigation.accept(id);
+            if (!"CONSULTATIONS".equals(id)) {
+                select(id);
+            } else {
+                select("PATIENTS");
+            }
         });
         buttons.put(id, button);
         menu.add(button);
