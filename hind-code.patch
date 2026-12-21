@@ -1,0 +1,351 @@
+diff --git a/DentalSoft-main/src/main/java/ma/dentalPro/repository/api/patient/AntecedentRepo.java b/DentalSoft-main/src/main/java/ma/dentalPro/repository/api/patient/AntecedentRepo.java
+index d1aa424..bc965dc 100644
+--- a/DentalSoft-main/src/main/java/ma/dentalPro/repository/api/patient/AntecedentRepo.java
++++ b/DentalSoft-main/src/main/java/ma/dentalPro/repository/api/patient/AntecedentRepo.java
+@@ -40,4 +40,10 @@ public interface AntecedentRepo extends CrudRepo<Antecedent, Long> {
+     /** Met à jour niveau de risque et commentaire d'une ligne dossier_antecedents. */
+     boolean updateDossierAntecedent(Long idDossierAntecedent, NiveauRisque niveauRisque,
+                                     String commentairePatient);
++
++    /** Patient propriétaire d'une ligne dossier_antecedents, ou null si la ligne n'existe pas. */
++    Long findPatientIdByDossierAntecedent(Long idDossierAntecedent);
++
++    /** Vrai si le patient est archivé ; faux s'il est actif ou introuvable. */
++    boolean isPatientArchived(Long idPatient);
+ }
+\ No newline at end of file
+diff --git a/DentalSoft-main/src/main/java/ma/dentalPro/repository/mySql/patient/AntecedentRepoImpl.java b/DentalSoft-main/src/main/java/ma/dentalPro/repository/mySql/patient/AntecedentRepoImpl.java
+index 015ac14..877c567 100644
+--- a/DentalSoft-main/src/main/java/ma/dentalPro/repository/mySql/patient/AntecedentRepoImpl.java
++++ b/DentalSoft-main/src/main/java/ma/dentalPro/repository/mySql/patient/AntecedentRepoImpl.java
+@@ -297,6 +297,48 @@ public class AntecedentRepoImpl implements AntecedentRepo {
+         return true;
+     }
+ 
++    @Override
++    public Long findPatientIdByDossierAntecedent(Long idDossierAntecedent) {
++        if (idDossierAntecedent == null) return null;
++        PreparedStatement statement = null;
++        ResultSet resultSet = null;
++        try {
++            statement = JdbcUtil.prepareStatement(connection, """
++                    SELECT d.id_patient
++                    FROM dossier_antecedents da
++                    JOIN dossiers_medicaux d ON d.id_dossier = da.id_dossier
++                    WHERE da.id_dossier_antecedent = ?
++                    """, false, idDossierAntecedent);
++            resultSet = statement.executeQuery();
++            return resultSet.next() ? resultSet.getLong(1) : null;
++        } catch (SQLException e) {
++            throw JdbcUtil.dataAccessException(
++                    "Erreur pendant la recherche du patient de l'antécédent du dossier", e);
++        } finally {
++            JdbcUtil.closeResource(resultSet);
++            JdbcUtil.closeResource(statement);
++        }
++    }
++
++    @Override
++    public boolean isPatientArchived(Long idPatient) {
++        if (idPatient == null) return false;
++        PreparedStatement statement = null;
++        ResultSet resultSet = null;
++        try {
++            statement = JdbcUtil.prepareStatement(connection,
++                    "SELECT archive FROM patients WHERE id_patient = ?", false, idPatient);
++            resultSet = statement.executeQuery();
++            return resultSet.next() && resultSet.getBoolean(1);
++        } catch (SQLException e) {
++            throw JdbcUtil.dataAccessException(
++                    "Erreur pendant la lecture de l'état d'archivage du patient", e);
++        } finally {
++            JdbcUtil.closeResource(resultSet);
++            JdbcUtil.closeResource(statement);
++        }
++    }
++
+     private List<Antecedent> find(String sql, Object... parameters) {
+         var antecedents = new ArrayList<Antecedent>();
+         PreparedStatement statement = null;
+diff --git a/DentalSoft-main/src/main/java/ma/dentalPro/service/patient/api/PatientService.java b/DentalSoft-main/src/main/java/ma/dentalPro/service/patient/api/PatientService.java
+index 459ea6c..d508dd1 100644
+--- a/DentalSoft-main/src/main/java/ma/dentalPro/service/patient/api/PatientService.java
++++ b/DentalSoft-main/src/main/java/ma/dentalPro/service/patient/api/PatientService.java
+@@ -22,14 +22,21 @@ public interface PatientService {
+ 
+     PatientDetailsDto update(PatientUpdateRequest request);
+ 
+-    boolean deleteById(Long idPatient);
+-
+     /** BF-10 / RG-04 : archive le patient sans supprimer son dossier. */
+     PatientDetailsDto archiver(Long idPatient);
+ 
+     /** Réactive un patient archivé. */
+     PatientDetailsDto desarchiver(Long idPatient);
+ 
++    /** RG-04 : un patient archivé reste consultable mais ne peut plus recevoir de nouveau rendez-vous. */
++    boolean peutPrendreRendezVous(Long idPatient);
++
++    /**
++     * RG-04 : à appeler avant toute création de rendez-vous (module RDV).
++     * Lève une {@code ServiceException} si le patient est archivé ou introuvable.
++     */
++    void verifierPeutPrendreRendezVous(Long idPatient);
++
+     List<PatientSummaryDto> findByNomLike(String nom);
+ 
+     PatientPageDto findPage(int page, int pageSize, String recherche);
+diff --git a/DentalSoft-main/src/main/java/ma/dentalPro/service/patient/impl/AntecedentServiceImpl.java b/DentalSoft-main/src/main/java/ma/dentalPro/service/patient/impl/AntecedentServiceImpl.java
+index 1812380..968b16d 100644
+--- a/DentalSoft-main/src/main/java/ma/dentalPro/service/patient/impl/AntecedentServiceImpl.java
++++ b/DentalSoft-main/src/main/java/ma/dentalPro/service/patient/impl/AntecedentServiceImpl.java
+@@ -93,6 +93,7 @@ public class AntecedentServiceImpl implements AntecedentService {
+         return items.stream().map(this::sansDonneesCliniques).toList();
+     }
+ 
++    /** BF-13 + RG-04 : réservé au médecin, refusé si le patient est archivé. */
+     @Override public boolean updateDossierAntecedent(DossierAntecedentUpdateRequest request) {
+         accessControl.requireClinicalAccess("modification du niveau de risque et du commentaire");
+         if (request == null || request.id() == null) {
+@@ -105,10 +106,16 @@ public class AntecedentServiceImpl implements AntecedentService {
+         if (commentaire.length() > 2000) {
+             throw new ServiceException("Le commentaire ne doit pas dépasser 2000 caractères");
+         }
++        var patientId = antecedentRepo.findPatientIdByDossierAntecedent(request.id());
++        if (patientId == null) {
++            throw new ServiceException("Antécédent du dossier introuvable : " + request.id());
++        }
++        refuserSiArchive(patientId);
+         return antecedentRepo.updateDossierAntecedent(
+                 request.id(), request.niveauRisque(), commentaire.isEmpty() ? null : commentaire);
+     }
+ 
++    /** BF-13 + RG-04 : réservé au médecin, refusé si le patient est archivé. */
+     @Override public boolean addDossierAntecedent(DossierAntecedentAddRequest request) {
+         accessControl.requireClinicalAccess("ajout d'un antécédent au dossier");
+         if (request == null) throw new ServiceException("La demande d'ajout est obligatoire");
+@@ -117,6 +124,7 @@ public class AntecedentServiceImpl implements AntecedentService {
+         if (request.niveauRisque() == null) {
+             throw new ServiceException("Le niveau de risque est obligatoire");
+         }
++        refuserSiArchive(request.idPatient());
+         var antecedent = antecedentRepo.findById(request.idAntecedent());
+         if (antecedent == null || !antecedent.isActif()) {
+             throw new ServiceException("Antécédent actif introuvable : " + request.idAntecedent());
+@@ -135,6 +143,13 @@ public class AntecedentServiceImpl implements AntecedentService {
+         return true;
+     }
+ 
++    private void refuserSiArchive(Long patientId) {
++        if (antecedentRepo.isPatientArchived(patientId)) {
++            throw new ServiceException(
++                    "Ce patient est archivé : désarchivez-le avant de modifier ses antécédents");
++        }
++    }
++
+     private DossierAntecedentDto sansDonneesCliniques(DossierAntecedentDto item) {
+         return new DossierAntecedentDto(item.id(), item.idDossier(), item.antecedent(),
+                 null, null, item.dateAjout());
+@@ -143,4 +158,4 @@ public class AntecedentServiceImpl implements AntecedentService {
+     private void requireId(Long id, String message) {
+         if (id == null || id <= 0) throw new ServiceException(message);
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/DentalSoft-main/src/main/java/ma/dentalPro/service/patient/impl/PatientServiceImpl.java b/DentalSoft-main/src/main/java/ma/dentalPro/service/patient/impl/PatientServiceImpl.java
+index 57e07ef..25c67dd 100644
+--- a/DentalSoft-main/src/main/java/ma/dentalPro/service/patient/impl/PatientServiceImpl.java
++++ b/DentalSoft-main/src/main/java/ma/dentalPro/service/patient/impl/PatientServiceImpl.java
+@@ -70,11 +70,6 @@ public class PatientServiceImpl implements PatientService {
+         });
+     }
+ 
+-    @Override public boolean deleteById(Long patientId) {
+-        requireId(patientId, "L'identifiant du patient est obligatoire");
+-        return patientRepo.deleteById(patientId);
+-    }
+-
+     @Override public PatientDetailsDto archiver(Long patientId) {
+         return changerArchivage(patientId, true);
+     }
+@@ -83,6 +78,17 @@ public class PatientServiceImpl implements PatientService {
+         return changerArchivage(patientId, false);
+     }
+ 
++    @Override public boolean peutPrendreRendezVous(Long patientId) {
++        return !requireExistingPatient(patientId).isArchive();
++    }
++
++    @Override public void verifierPeutPrendreRendezVous(Long patientId) {
++        if (!peutPrendreRendezVous(patientId)) {
++            throw new ServiceException("Ce patient est archivé : aucun nouveau rendez-vous "
++                    + "ne peut lui être attribué (RG-04)");
++        }
++    }
++
+     private PatientDetailsDto changerArchivage(Long patientId, boolean archive) {
+         var patient = requireExistingPatient(patientId);
+         if (patient.isArchive() == archive) {
+diff --git a/DentalSoft-main/src/main/java/ma/dentalPro/ui/modules/patient/controller/api/PatientController.java b/DentalSoft-main/src/main/java/ma/dentalPro/ui/modules/patient/controller/api/PatientController.java
+index e19dda8..32ac3d0 100644
+--- a/DentalSoft-main/src/main/java/ma/dentalPro/ui/modules/patient/controller/api/PatientController.java
++++ b/DentalSoft-main/src/main/java/ma/dentalPro/ui/modules/patient/controller/api/PatientController.java
+@@ -31,8 +31,6 @@ public interface PatientController {
+ 
+     PatientDetailsDto update(PatientUpdateRequest request);
+ 
+-    boolean delete(Long idPatient);
+-
+     PatientDetailsDto archive(Long idPatient);
+ 
+     PatientDetailsDto unarchive(Long idPatient);
+diff --git a/DentalSoft-main/src/main/java/ma/dentalPro/ui/modules/patient/controller/impl/PatientControllerImpl.java b/DentalSoft-main/src/main/java/ma/dentalPro/ui/modules/patient/controller/impl/PatientControllerImpl.java
+index db9b661..498bff5 100644
+--- a/DentalSoft-main/src/main/java/ma/dentalPro/ui/modules/patient/controller/impl/PatientControllerImpl.java
++++ b/DentalSoft-main/src/main/java/ma/dentalPro/ui/modules/patient/controller/impl/PatientControllerImpl.java
+@@ -112,11 +112,6 @@ public class PatientControllerImpl implements PatientController {
+         return service.update(request);
+     }
+ 
+-    @Override
+-    public boolean delete(Long idPatient) {
+-        return service.deleteById(idPatient);
+-    }
+-
+     @Override
+     public List<PatientSummaryDto> findByNomLike(String nom) {
+         return service.findByNomLike(nom);
+diff --git a/DentalSoft-main/src/main/java/ma/dentalPro/ui/modules/patient/view/PatientWorkspaceFrame.java b/DentalSoft-main/src/main/java/ma/dentalPro/ui/modules/patient/view/PatientWorkspaceFrame.java
+index d6bc898..c8394a3 100644
+--- a/DentalSoft-main/src/main/java/ma/dentalPro/ui/modules/patient/view/PatientWorkspaceFrame.java
++++ b/DentalSoft-main/src/main/java/ma/dentalPro/ui/modules/patient/view/PatientWorkspaceFrame.java
+@@ -11,6 +11,7 @@ import ma.dentalPro.dto.patient.response.MutuelleDto;
+ import ma.dentalPro.dto.patient.response.PatientPageDto;
+ import ma.dentalPro.dto.security.authentication.UserPrincipal;
+ import ma.dentalPro.service.security.authentication.api.AuthService;
++import ma.dentalPro.service.shared.security.AccessControl;
+ import ma.dentalPro.ui.modules.authentication.controller.api.LoginController;
+ import ma.dentalPro.ui.modules.authentication.view.CurrentUserProfilePanel;
+ import ma.dentalPro.ui.modules.patient.controller.api.PatientController;
+@@ -20,7 +21,7 @@ import ma.dentalPro.ui.view.palette.layout.AppFooter;
+ import ma.dentalPro.ui.view.palette.layout.AppHeader;
+ import ma.dentalPro.ui.view.palette.layout.AppSidebar;
+ import ma.dentalPro.ui.view.palette.layout.ContextSidebar;
+-import ma.dentalPro.service.shared.security.AccessControl;
++
+ /**
+  * Shell plein écran de DentalPro. Le header, les barres latérales et le footer
+  * restent fixes tandis que la page métier centrale est remplacée.
+@@ -168,8 +169,7 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
+     @Override public void showMedicalRecord(long patientId) {
+         var patient = controller.findById(patientId);
+         var antecedents = controller.getDossierAntecedents(patientId);
+-        var cliniqueAutorise = ApplicationContext.getInstance()
+-                .getBean(AccessControl.class).canAccessClinicalData();
++        var cliniqueAutorise = cliniqueAutorise();
+         java.util.function.Consumer<DossierAntecedentDto> modifier =
+                 cliniqueAutorise ? item -> editDossierAntecedent(patientId, item) : null;
+         Runnable ajouter =
+@@ -181,6 +181,11 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
+         configureBackContext();
+     }
+ 
++    /** Médecin et administrateur : accès complet aux données cliniques ; secrétaire : non. */
++    private boolean cliniqueAutorise() {
++        return ApplicationContext.getInstance().getBean(AccessControl.class).canAccessClinicalData();
++    }
++
+     /** Onglets « Documents et radios » (tous les rôles) et « Historique » (médecin et secrétaire). */
+     private java.util.List<MedicalRecordPanel.ExtraTab> buildExtraTabs(long patientId, boolean archive) {
+         var tabs = new java.util.ArrayList<MedicalRecordPanel.ExtraTab>();
+@@ -206,17 +211,27 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
+             return;
+         }
+         DossierAntecedentAddDialog.show(this, disponibles, (idAntecedent, niveau, commentaire) -> {
+-            controller.addDossierAntecedent(
+-                    new DossierAntecedentAddRequest(patientId, idAntecedent, niveau, commentaire));
+-            showMedicalRecord(patientId);
++            try {
++                controller.addDossierAntecedent(
++                        new DossierAntecedentAddRequest(patientId, idAntecedent, niveau, commentaire));
++                showMedicalRecord(patientId);
++            } catch (RuntimeException exception) {
++                Alert.error(this, errorMessage(exception,
++                        "Impossible d'ajouter cet antécédent au dossier."));
++            }
+         });
+     }
+ 
+     private void editDossierAntecedent(long patientId,
+                                        ma.dentalPro.dto.patient.response.DossierAntecedentDto item) {
+         DossierAntecedentFormDialog.show(this, item, request -> {
+-            controller.updateDossierAntecedent(request);
+-            showMedicalRecord(patientId);
++            try {
++                controller.updateDossierAntecedent(request);
++                showMedicalRecord(patientId);
++            } catch (RuntimeException exception) {
++                Alert.error(this, errorMessage(exception,
++                        "Impossible de modifier cet antécédent du dossier."));
++            }
+         });
+     }
+ 
+@@ -254,18 +269,36 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
+                 return controller.getAllAntecedents();
+             }
+             @Override public void add() {
+-                AntecedentFormDialog.show(PatientWorkspaceFrame.this, null,
+-                        item -> { controller.saveAntecedent(item); showAntecedents(); });
++                AntecedentFormDialog.show(PatientWorkspaceFrame.this, null, item -> {
++                    try {
++                        controller.saveAntecedent(item);
++                        showAntecedents();
++                    } catch (RuntimeException exception) {
++                        Alert.error(PatientWorkspaceFrame.this, errorMessage(exception,
++                                "Impossible d'ajouter cet antécédent."));
++                    }
++                });
+             }
+             @Override public void edit(AntecedentDto item) {
+-                AntecedentFormDialog.show(PatientWorkspaceFrame.this, item,
+-                        updated -> { controller.updateAntecedent(updated); showAntecedents(); });
++                AntecedentFormDialog.show(PatientWorkspaceFrame.this, item, updated -> {
++                    try {
++                        controller.updateAntecedent(updated);
++                        showAntecedents();
++                    } catch (RuntimeException exception) {
++                        Alert.error(PatientWorkspaceFrame.this, errorMessage(exception,
++                                "Impossible de modifier cet antécédent."));
++                    }
++                });
+             }
+             @Override public void delete(AntecedentDto item) {
+-                if (Alert.confirm(PatientWorkspaceFrame.this,
+-                        "Supprimer l'antécédent « " + item.libelle() + " » ?")) {
++                if (!Alert.confirm(PatientWorkspaceFrame.this,
++                        "Supprimer l'antécédent « " + item.libelle() + " » ?")) return;
++                try {
+                     controller.deleteAntecedent(item.id());
+                     showAntecedents();
++                } catch (RuntimeException exception) {
++                    Alert.error(PatientWorkspaceFrame.this, errorMessage(exception,
++                            "Impossible de supprimer cet antécédent."));
+                 }
+             }
+             @Override public void back() { showPatients(); }
+@@ -335,7 +368,12 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
+         antecedents.addActionListener(e -> showAntecedents());
+         mutuelles.addActionListener(e -> showMutuelles());
+         refresh.addActionListener(e -> patientsView.refresh());
+-        contextSidebar.setActions(add, antecedents, mutuelles, refresh);
++        if (cliniqueAutorise()) {
++            contextSidebar.setActions(add, antecedents, mutuelles, refresh);
++        } else {
++            // la secrétaire ne gère pas le référentiel des antécédents (BF-12)
++            contextSidebar.setActions(add, mutuelles, refresh);
++        }
+         contextSidebar.setVisible(true);
+     }
+ 
