@@ -34,7 +34,7 @@
     <maven.shade.plugin.version>3.6.2</maven.shade.plugin.version>
     <lombok.version>1.18.48</lombok.version>
     <mysql.connector.version>26.10.0</mysql.connector.version>
-    <openpdf.version>2.4.1</openpdf.version>
+    <openpdf.version>4.0.1</openpdf.version>
   </properties>
 
   <dependencies>
