@@ -97,15 +97,15 @@
         <version>${maven.enforcer.plugin.version}</version>
         <executions>
           <execution>
-            <id>verifier-jdk-27</id>
+            <id>verifier-jdk-25</id>
             <goals>
               <goal>enforce</goal>
             </goals>
             <configuration>
               <rules>
                 <requireJavaVersion>
-                  <version>[27,28)</version>
-                  <message>DentalPro doit être construit avec le JDK 27.</message>
+                  <version>[25,)</version>
+                  <message>DentalPro doit être construit avec le JDK 25 ou supérieur.</message>
                 </requireJavaVersion>
               </rules>
             </configuration>
