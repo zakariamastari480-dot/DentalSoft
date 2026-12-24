@@ -11,15 +11,16 @@ import ma.dentalPro.ui.view.palette.Theme;
 public final class AppSidebar extends JPanel {
 
     private final Map<String, JButton> buttons = new LinkedHashMap<>();
+    private final Map<String, Theme.Symbol> icons = new LinkedHashMap<>();
 
     public AppSidebar(Consumer<String> navigation) {
         super(new BorderLayout());
         setBackground(Theme.SIDEBAR);
-        setPreferredSize(new java.awt.Dimension(210, 0));
+        setPreferredSize(new Dimension(210, 0));
         setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_MD, Theme.SPACE_SM,
                 Theme.SPACE_MD, Theme.SPACE_SM));
         var caption = new JLabel("  Navigation");
-        caption.setFont(Theme.font(java.awt.Font.BOLD, 12));
+        caption.setFont(Theme.font(Font.BOLD, 12));
         caption.setForeground(Theme.SIDEBAR_TEXT_MUTED);
         add(caption, BorderLayout.NORTH);
 
@@ -27,8 +28,13 @@ public final class AppSidebar extends JPanel {
         menu.setOpaque(false);
         menu.setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_MD, 0, 0, 0));
         addItem(menu, "PATIENTS", "Patients", Theme.Symbol.PATIENT, navigation);
+        addItem(menu, "CONSULTATIONS", "Consultations", Theme.Symbol.PATIENT, navigation);
+        addItem(menu, "FACTURES", "Factures", Theme.Symbol.REFRESH, navigation);
+        addItem(menu, "ORDONNANCES", "Ordonnances", Theme.Symbol.ANTECEDENT, navigation);
+
         var holder = new JPanel(new BorderLayout());
-        holder.setOpaque(false); holder.add(menu, BorderLayout.NORTH);
+        holder.setOpaque(false);
+        holder.add(menu, BorderLayout.NORTH);
         add(holder, BorderLayout.CENTER);
         select("PATIENTS");
     }
@@ -36,18 +42,20 @@ public final class AppSidebar extends JPanel {
     public void select(String page) {
         buttons.forEach((name, button) -> {
             var active = name.equals(page);
+            var symbol = icons.getOrDefault(name, Theme.Symbol.PATIENT);
             button.setBackground(active ? Theme.ACCENT : Theme.SIDEBAR);
             button.setForeground(Theme.SIDEBAR_TEXT);
-            button.setIcon(Theme.symbol(Theme.Symbol.PATIENT, 20, Theme.SIDEBAR_TEXT));
+            button.setIcon(Theme.symbol(symbol, 20, Theme.SIDEBAR_TEXT));
         });
     }
 
     private void addItem(JPanel menu, String id, String label, Theme.Symbol icon,
                          Consumer<String> navigation) {
+        icons.put(id, icon);
         var button = new JButton(label, Theme.symbol(icon, 20, Theme.SIDEBAR_TEXT));
-        button.setHorizontalAlignment(JButton.LEFT);
+        button.setHorizontalAlignment(SwingConstants.LEFT);
         button.setIconTextGap(Theme.SPACE_SM);
-        button.setFont(Theme.font(java.awt.Font.BOLD, 15));
+        button.setFont(Theme.font(Font.BOLD, 15));
         button.setForeground(Theme.SIDEBAR_TEXT);
         button.setBackground(Theme.SIDEBAR);
         button.setOpaque(true);
@@ -55,16 +63,30 @@ public final class AppSidebar extends JPanel {
         button.setBorderPainted(false);
         button.setFocusPainted(false);
         button.setBorder(BorderFactory.createEmptyBorder(13, 15, 13, 15));
-        button.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         button.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override public void mouseEntered(java.awt.event.MouseEvent event) {
-                if (!button.getBackground().equals(Theme.ACCENT)) button.setBackground(Theme.SIDEBAR_HOVER);
+            @Override
+            public void mouseEntered(java.awt.event.MouseEvent event) {
+                if (!button.getBackground().equals(Theme.ACCENT)) {
+                    button.setBackground(Theme.SIDEBAR_HOVER);
+                }
             }
-            @Override public void mouseExited(java.awt.event.MouseEvent event) {
-                if (!button.getBackground().equals(Theme.ACCENT)) button.setBackground(Theme.SIDEBAR);
+
+            @Override
+            public void mouseExited(java.awt.event.MouseEvent event) {
+                if (!button.getBackground().equals(Theme.ACCENT)) {
+                    button.setBackground(Theme.SIDEBAR);
+                }
             }
         });
-        button.addActionListener(event -> { select(id); navigation.accept(id); });
+        button.addActionListener(event -> {
+            navigation.accept(id);
+            if (!"CONSULTATIONS".equals(id)) {
+                select(id);
+            } else {
+                select("PATIENTS");
+            }
+        });
         buttons.put(id, button);
         menu.add(button);
     }
