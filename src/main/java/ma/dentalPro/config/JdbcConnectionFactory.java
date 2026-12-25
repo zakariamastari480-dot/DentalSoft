@@ -13,23 +13,21 @@ public final class JdbcConnectionFactory {
     private JdbcConnectionFactory() {}
 
     public static Connection createConnection(Properties properties) {
-        var driver      = getRequiredProperty(properties, "dataSource.driver");
-        var url         = getRequiredProperty(properties, "dataSource.url");
-        var user        = getRequiredProperty(properties, "dataSource.user");
-        var password    = getRequiredProperty(properties, "dataSource.pass");
+        var driver   = getRequiredProperty(properties, "dataSource.driver");
+        var url      = getRequiredProperty(properties, "dataSource.url");
+        var user     = getRequiredProperty(properties, "dataSource.user");
+        var password = getRequiredProperty(properties, "dataSource.pass");
 
         try {
             Class.forName(driver);
             var session = DriverManager.getConnection(url, user, password);
             System.out.println("Connexion à la base de données réussie : " + url);
             return session;
-        }
-        catch (ClassNotFoundException e) {
+        } catch (ClassNotFoundException e) {
             throw new IllegalStateException(
                     "Pilote JDBC introuvable : " + driver
                             + ". Vérifiez dataSource.driver et les dépendances du JAR.", e);
-        }
-        catch (SQLException e) {
+        } catch (SQLException e) {
             throw new IllegalStateException(connectionErrorMessage(url, user, e), e);
         }
     }
@@ -47,7 +45,6 @@ public final class JdbcConnectionFactory {
         };
     }
 
-    // fonction pour verification de la valeur de la propriété
     private static String getRequiredProperty(Properties properties, String key) {
         var value = properties.getProperty(key);
         if (value == null || value.isBlank()) {
