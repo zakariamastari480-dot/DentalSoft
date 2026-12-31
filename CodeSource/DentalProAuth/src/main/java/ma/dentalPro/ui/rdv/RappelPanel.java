@@ -41,6 +41,7 @@ public class RappelPanel extends JPanel {
 
     private final RappelService rappelService;
     private final Supplier<UserPrincipal> actorSupplier;
+    private final Runnable onChanged;
 
     private final DefaultTableModel tableModel;
     private final JTable table;
@@ -67,8 +68,13 @@ public class RappelPanel extends JPanel {
     private int currentPage = 0;
 
     public RappelPanel(RappelService rappelService, Supplier<UserPrincipal> actorSupplier) {
+        this(rappelService, actorSupplier, null);
+    }
+
+    public RappelPanel(RappelService rappelService, Supplier<UserPrincipal> actorSupplier, Runnable onChanged) {
         this.rappelService = Objects.requireNonNull(rappelService, "rappelService est obligatoire");
         this.actorSupplier = Objects.requireNonNull(actorSupplier, "actorSupplier est obligatoire");
+        this.onChanged = onChanged;
 
         setLayout(new BorderLayout(12, 12));
         setBackground(Theme.BACKGROUND);
@@ -169,59 +175,95 @@ public class RappelPanel extends JPanel {
         bottomBar.add(pagination);
         listCard.add(bottomBar, BorderLayout.SOUTH);
 
-        // Right: Creation / Simulated Send Form
-        JPanel formCard = new JPanel(new GridBagLayout());
+        // Right: Creation / Simulated Send Form (BorderLayout + ScrollPane so nothing ever clips)
+        JPanel formCard = new JPanel(new BorderLayout(0, 10));
         formCard.setBackground(Color.WHITE);
-        formCard.setPreferredSize(new Dimension(340, 0));
+        formCard.setPreferredSize(new Dimension(355, 0));
         formCard.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(Theme.BORDER),
-                BorderFactory.createEmptyBorder(14, 14, 14, 14)
+                BorderFactory.createEmptyBorder(14, 16, 14, 16)
         ));
 
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(6, 4, 6, 4);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.anchor = GridBagConstraints.NORTHWEST;
-        gbc.weightx = 1.0;
-
-        int row = 0;
+        JPanel formTop = new JPanel();
+        formTop.setLayout(new javax.swing.BoxLayout(formTop, javax.swing.BoxLayout.Y_AXIS));
+        formTop.setOpaque(false);
         JLabel formTitle = new JLabel("Nouveau rappel");
         formTitle.setFont(new Font("Segoe UI", Font.BOLD, 15));
         formTitle.setForeground(Theme.PRIMARY);
-        gbc.gridx = 0; gbc.gridy = row++; gbc.gridwidth = 2;
-        formCard.add(formTitle, gbc);
+        formTitle.setAlignmentX(LEFT_ALIGNMENT);
+        JPanel accentBar = new JPanel();
+        accentBar.setBackground(Theme.ACCENT);
+        accentBar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 3));
+        accentBar.setPreferredSize(new Dimension(100, 3));
+        accentBar.setAlignmentX(LEFT_ALIGNMENT);
+        formTop.add(formTitle);
+        formTop.add(javax.swing.Box.createVerticalStrut(6));
+        formTop.add(accentBar);
 
-        gbc.gridwidth = 1;
-        addField(formCard, gbc, row++, "ID RDV * :", txtIdRdv);
-        addField(formCard, gbc, row++, "Canal * :", cbCanal);
-        addField(formCard, gbc, row++, "Date (yyyy-MM-dd HH:mm) :", txtDateEnvoi);
-        addField(formCard, gbc, row++, "Message :", txtMessage);
+        for (JTextField f : new JTextField[]{txtIdRdv, txtDateEnvoi, txtMessage}) {
+            f.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+            f.setBackground(Theme.FIELD_BACKGROUND);
+            f.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(Theme.BORDER),
+                    BorderFactory.createEmptyBorder(5, 8, 5, 8)));
+        }
+        cbCanal.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+
+        JPanel fields = new JPanel();
+        fields.setLayout(new javax.swing.BoxLayout(fields, javax.swing.BoxLayout.Y_AXIS));
+        fields.setBackground(Color.WHITE);
+
+        JPanel row1 = new JPanel(new java.awt.GridLayout(1, 2, 10, 0));
+        row1.setOpaque(false);
+        row1.setAlignmentX(LEFT_ALIGNMENT);
+        row1.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
+        row1.add(stackedField("ID RDV *", txtIdRdv));
+        row1.add(stackedField("Canal *", cbCanal));
+
+        JPanel row2 = stackedField("Date programmée (yyyy-MM-dd HH:mm)", txtDateEnvoi);
+        row2.setAlignmentX(LEFT_ALIGNMENT);
+        row2.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
+
+        JPanel row3 = stackedField("Message personnalisé", txtMessage);
+        row3.setAlignmentX(LEFT_ALIGNMENT);
+        row3.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
+
+        fields.add(row1);
+        fields.add(javax.swing.Box.createVerticalStrut(10));
+        fields.add(row2);
+        fields.add(javax.swing.Box.createVerticalStrut(10));
+        fields.add(row3);
+
+        JScrollPane formScroll = new JScrollPane(fields);
+        formScroll.setBorder(null);
+        formScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        formScroll.getViewport().setBackground(Color.WHITE);
 
         styleButton(btnSendNow, true);
         styleButton(btnSchedule, false);
+        JPanel actionStack = new JPanel(new java.awt.GridLayout(2, 1, 0, 8));
+        actionStack.setOpaque(false);
+        actionStack.add(btnSendNow);
+        actionStack.add(btnSchedule);
 
-        gbc.gridx = 0; gbc.gridy = row++; gbc.gridwidth = 2;
-        formCard.add(btnSendNow, gbc);
-        gbc.gridy = row++;
-        formCard.add(btnSchedule, gbc);
-
-        gbc.gridy = row; gbc.weighty = 1.0;
-        formCard.add(new JLabel(""), gbc);
+        formCard.add(formTop, BorderLayout.NORTH);
+        formCard.add(formScroll, BorderLayout.CENTER);
+        formCard.add(actionStack, BorderLayout.SOUTH);
 
         body.add(listCard, BorderLayout.CENTER);
         body.add(formCard, BorderLayout.EAST);
         return body;
     }
 
-    private void addField(JPanel panel, GridBagConstraints gbc, int row, String label, java.awt.Component comp) {
-        gbc.gridx = 0; gbc.gridy = row; gbc.weightx = 0.0;
+    private JPanel stackedField(String label, java.awt.Component comp) {
+        JPanel p = new JPanel(new BorderLayout(0, 4));
+        p.setOpaque(false);
         JLabel lbl = new JLabel(label);
         lbl.setFont(new Font("Segoe UI", Font.BOLD, 12));
         lbl.setForeground(Theme.TEXT_MUTED);
-        panel.add(lbl, gbc);
-
-        gbc.gridx = 1; gbc.weightx = 1.0;
-        panel.add(comp, gbc);
+        p.add(lbl, BorderLayout.NORTH);
+        p.add(comp, BorderLayout.CENTER);
+        return p;
     }
 
     private void styleButton(JButton btn, boolean primary) {
@@ -275,6 +317,9 @@ public class RappelPanel extends JPanel {
                 try {
                     allRappels = get();
                     applyFiltersAndPagination(0);
+                    if (onChanged != null) {
+                        onChanged.run();
+                    }
                 } catch (Exception ex) {
                     showError("Chargement impossible", unwrap(ex));
                 }

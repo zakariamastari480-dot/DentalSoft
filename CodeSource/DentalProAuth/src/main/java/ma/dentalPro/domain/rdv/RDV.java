@@ -13,6 +13,10 @@ public class RDV {
     private StatutRDV statut;
     private Long idPatient;
     private Long idMedecin;
+    private String motif;
+    private LocalDateTime arriveeAt;
+    private String patientNomComplet;
+    private String medecinNomComplet;
 
     public RDV() {
         this.statut = StatutRDV.CONFIRME;
@@ -65,6 +69,32 @@ public class RDV {
 
     public Long getIdMedecin() { return idMedecin; }
     public void setIdMedecin(Long idMedecin) { this.idMedecin = idMedecin; }
+
+    public String getMotif() { return motif; }
+    public void setMotif(String motif) { this.motif = motif; }
+
+    public LocalDateTime getArriveeAt() { return arriveeAt; }
+    public void setArriveeAt(LocalDateTime arriveeAt) { this.arriveeAt = arriveeAt; }
+
+    public String getPatientNomComplet() { return patientNomComplet; }
+    public void setPatientNomComplet(String patientNomComplet) { this.patientNomComplet = patientNomComplet; }
+
+    public String getMedecinNomComplet() { return medecinNomComplet; }
+    public void setMedecinNomComplet(String medecinNomComplet) { this.medecinNomComplet = medecinNomComplet; }
+
+    public String getPatientDisplay() {
+        if (patientNomComplet != null && !patientNomComplet.isBlank()) {
+            return patientNomComplet + " (#" + idPatient + ")";
+        }
+        return "Patient #" + idPatient;
+    }
+
+    public String getMedecinDisplay() {
+        if (medecinNomComplet != null && !medecinNomComplet.isBlank()) {
+            return "Dr. " + medecinNomComplet;
+        }
+        return "Dr. #" + idMedecin;
+    }
 
     @Override
     public boolean equals(Object o) {

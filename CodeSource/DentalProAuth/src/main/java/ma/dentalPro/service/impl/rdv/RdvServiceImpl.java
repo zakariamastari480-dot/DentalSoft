@@ -68,11 +68,21 @@ public class RdvServiceImpl implements RdvService {
 
     @Override
     public RDV planifierRdv(Long idPatient, Long idMedecin, LocalDateTime dateHeureDebut, LocalDateTime dateHeureFin) {
+        return planifierRdv(idPatient, idMedecin, dateHeureDebut, dateHeureFin, null);
+    }
+
+    @Override
+    public RDV planifierRdv(Long idPatient, Long idMedecin, LocalDateTime dateHeureDebut, LocalDateTime dateHeureFin, String motif) {
         verifierAccesRdv();
         Objects.requireNonNull(idPatient, "L'identifiant du patient est obligatoire");
         Objects.requireNonNull(idMedecin, "L'identifiant du médecin est obligatoire");
         Objects.requireNonNull(dateHeureDebut, "La date/heure de début est obligatoire");
         Objects.requireNonNull(dateHeureFin, "La date/heure de fin est obligatoire");
+
+        // Interdire les dates passées
+        if (dateHeureDebut.toLocalDate().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("Impossible de planifier un rendez-vous sur une date passée.");
+        }
 
         // RG-05 / BF-17 : fin strictement postérieure au début
         if (!dateHeureFin.isAfter(dateHeureDebut)) {
@@ -91,6 +101,7 @@ public class RdvServiceImpl implements RdvService {
         synchronized (BOOKING_LOCK) {
             verifierDisponibiliteMedecin(idMedecin, dateHeureDebut, dateHeureFin, null);
             RDV nouveauRdv = new RDV(null, dateHeureDebut, dateHeureFin, StatutRDV.PLANIFIE, idPatient, idMedecin);
+            nouveauRdv.setMotif(motif != null && !motif.isBlank() ? motif.trim() : null);
             return rdvDao.save(nouveauRdv);
         }
     }
@@ -108,6 +119,9 @@ public class RdvServiceImpl implements RdvService {
         Objects.requireNonNull(nouvelleDateDebut, "La nouvelle date/heure de début est obligatoire");
         Objects.requireNonNull(nouvelleDateFin, "La nouvelle date/heure de fin est obligatoire");
 
+        if (nouvelleDateDebut.toLocalDate().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("Impossible de replanifier un rendez-vous sur une date passée.");
+        }
         if (!nouvelleDateFin.isAfter(nouvelleDateDebut)) {
             throw new IllegalArgumentException("L'heure de fin doit être strictement postérieure à l'heure de début.");
         }
@@ -148,6 +162,26 @@ public class RdvServiceImpl implements RdvService {
         LocalDateTime debutJour = date.atStartOfDay();
         LocalDateTime finJour = date.plusDays(1).atStartOfDay();
         return rdvDao.findFileAttenteByDate(debutJour, finJour);
+    }
+
+    @Override
+    public List<RDV> consulterRdvAttendusJour(LocalDate date) {
+        verifierAccesRdv();
+        Objects.requireNonNull(date, "La date est obligatoire");
+
+        LocalDateTime debutJour = date.atStartOfDay();
+        LocalDateTime finJour = date.plusDays(1).atStartOfDay();
+        return rdvDao.findAttendusByDate(debutJour, finJour);
+    }
+
+    @Override
+    public List<RDV> consulterEnCoursJour(LocalDate date) {
+        verifierAccesRdv();
+        Objects.requireNonNull(date, "La date est obligatoire");
+
+        LocalDateTime debutJour = date.atStartOfDay();
+        LocalDateTime finJour = date.plusDays(1).atStartOfDay();
+        return rdvDao.findEnCoursByDate(debutJour, finJour);
     }
 
     @Override
@@ -207,6 +241,9 @@ public class RdvServiceImpl implements RdvService {
         Objects.requireNonNull(debut, "La date de début est obligatoire");
         Objects.requireNonNull(fin, "La date de fin est obligatoire");
 
+        if (debut.toLocalDate().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("Impossible de déclarer une indisponibilité sur une date passée.");
+        }
         if (!fin.isAfter(debut)) {
             throw new IllegalArgumentException("La date de fin doit être postérieure à la date de début.");
         }

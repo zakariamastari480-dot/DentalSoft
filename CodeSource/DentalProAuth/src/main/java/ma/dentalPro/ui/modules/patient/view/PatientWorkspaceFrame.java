@@ -20,6 +20,8 @@ import ma.dentalPro.domain.enums.RoleType;
 import ma.dentalPro.dto.patient.response.AntecedentDto;
 import ma.dentalPro.dto.patient.response.PatientPageDto;
 import ma.dentalPro.dto.security.authentication.UserPrincipal;
+import ma.dentalPro.domain.rdv.Rappel;
+import ma.dentalPro.repository.api.security.RoleRepo;
 import ma.dentalPro.service.api.cabinet.CabinetService;
 import ma.dentalPro.service.api.rdv.RappelService;
 import ma.dentalPro.service.api.rdv.RdvService;
@@ -29,9 +31,11 @@ import ma.dentalPro.service.security.authorization.api.AccessControlService;
 import ma.dentalPro.ui.modules.authentication.controller.api.LoginController;
 import ma.dentalPro.ui.modules.authentication.view.CurrentUserProfilePanel;
 import ma.dentalPro.ui.modules.patient.controller.api.PatientController;
+import ma.dentalPro.ui.rdv.AgendaHubPanel;
 import ma.dentalPro.ui.rdv.CalendarFxAgendaView;
 import ma.dentalPro.ui.rdv.FileAttentePanel;
 import ma.dentalPro.ui.rdv.RappelPanel;
+import ma.dentalPro.ui.security.PrivilegesPanel;
 import ma.dentalPro.ui.security.UserManagerPanel;
 import ma.dentalPro.ui.view.palette.Theme;
 import ma.dentalPro.ui.view.palette.alert.Alert;
@@ -49,6 +53,7 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
     private static final String AGENDA = "AGENDA";
     private static final String FILE_ATTENTE = "FILE_ATTENTE";
     private static final String RAPPELS = "RAPPELS";
+    private static final String PRIVILEGES = "PRIVILEGES";
     private static final String USERS = "USERS";
     private static final String CABINET = "CABINET";
 
@@ -60,9 +65,12 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
     private final JPanel content = new JPanel(cards);
     private final ContextSidebar contextSidebar = new ContextSidebar();
     private PatientsView patientsView;
+    private final AppHeader header;
     private final AppSidebar sidebar;
     private final javax.swing.Timer sessionTimer;
 
+    private AgendaHubPanel agendaHubPanel;
+    private PrivilegesPanel privilegesPanel;
     private JPanel agendaPanel;
     private CalendarFxAgendaView agendaFxView;
     private FileAttentePanel fileAttentePanel;
@@ -86,7 +94,8 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
         content.add(patientsView, PATIENTS);
         var shell = new JPanel(new BorderLayout());
         shell.setBackground(Theme.BACKGROUND);
-        shell.add(new AppHeader(principal, this::handleUserMenu), BorderLayout.NORTH);
+        header = new AppHeader(principal, this::handleUserMenu);
+        shell.add(header, BorderLayout.NORTH);
         sidebar = new AppSidebar(principal != null ? principal.role() : null, this::navigateMain);
         shell.add(sidebar, BorderLayout.WEST);
         shell.add(content, BorderLayout.CENTER);
@@ -94,6 +103,7 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
         shell.add(new AppFooter(), BorderLayout.SOUTH);
         setContentPane(shell);
         configurePatientContext();
+        refreshNotificationBadge();
         sessionTimer = new javax.swing.Timer(30 * 60_000, event -> expireSession());
         sessionTimer.setRepeats(false);
         sessionTimer.start();
@@ -191,9 +201,11 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
     private void navigateMain(String page) {
         switch (page) {
             case PATIENTS -> showPatients();
-            case AGENDA -> showAgenda();
-            case FILE_ATTENTE -> showFileAttente();
-            case RAPPELS -> showRappels();
+            case AGENDA -> showAgendaTab(AgendaHubPanel.TAB_AGENDA);
+            case FILE_ATTENTE -> showAgendaTab(AgendaHubPanel.TAB_SALLE_ATTENTE);
+            case RAPPELS -> showAgendaTab(AgendaHubPanel.TAB_NOTIFICATIONS);
+            case "NOTIFICATIONS_POPUP" -> showNotificationsPopup();
+            case PRIVILEGES -> showPrivileges();
             case USERS -> showUserManager();
             case CABINET -> showCabinet();
             case "PROFILE" -> showCurrentProfile();
@@ -247,29 +259,134 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
         }
     }
 
-    private void showAgenda() {
+    private void showAgendaTab(String initialTab) {
         RdvService rdvService = resolveRdvService();
         if (rdvService == null) {
             Alert.error(this, "RdvService n'est pas disponible dans ApplicationContext.");
             return;
         }
-        if (agendaPanel == null) {
-            agendaPanel = new JPanel(new BorderLayout());
-            agendaPanel.setBackground(Theme.BACKGROUND);
-            JFXPanel jfxPanel = new JFXPanel();
-            Platform.setImplicitExit(false);
-            Platform.runLater(() -> {
-                agendaFxView = new CalendarFxAgendaView(rdvService, principal);
-                jfxPanel.setScene(new Scene(agendaFxView));
-            });
-            agendaPanel.add(jfxPanel, BorderLayout.CENTER);
-            content.add(agendaPanel, AGENDA);
-        } else if (agendaFxView != null) {
-            Platform.runLater(agendaFxView::rafraichirTout);
+        if (agendaHubPanel == null) {
+            agendaHubPanel = new AgendaHubPanel(
+                    rdvService,
+                    resolveRappelService(),
+                    () -> authService.getCurrentPrincipal(),
+                    this::refreshNotificationBadge
+            );
+            content.add(agendaHubPanel, AGENDA);
         }
+        agendaHubPanel.selectTab(initialTab);
         cards.show(content, AGENDA);
         sidebar.select(AGENDA);
-        configureModuleContext(AGENDA);
+        // Masquer le panneau droit pour offrir toute la largeur à CalendarFX et la Salle d'attente 2 colonnes
+        contextSidebar.setVisible(false);
+        content.revalidate();
+        content.repaint();
+    }
+
+    private void showNotificationsPopup() {
+        RappelService rappelService = resolveRappelService();
+        if (rappelService == null) {
+            Alert.info(this, "Service de notifications indisponible.");
+            return;
+        }
+        new SwingWorker<java.util.List<Rappel>, Void>() {
+            @Override
+            protected java.util.List<Rappel> doInBackground() {
+                return rappelService.listerTousLesRappels(authService.getCurrentPrincipal());
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    java.util.List<Rappel> rappels = get();
+                    java.util.List<Rappel> pending = rappels.stream().filter(r -> !r.isEnvoye()).toList();
+                    header.updateNotificationCount(pending.size());
+
+                    StringBuilder msg = new StringBuilder();
+                    if (pending.isEmpty()) {
+                        msg.append("Aucune notification en attente.\n");
+                        msg.append("Total des rappels enregistrés : ").append(rappels.size());
+                    } else {
+                        msg.append("Rappels en attente d'envoi (").append(pending.size()).append(") :\n\n");
+                        int max = Math.min(5, pending.size());
+                        for (int i = 0; i < max; i++) {
+                            Rappel r = pending.get(i);
+                            msg.append("• [").append(r.getCanal()).append("] RDV #").append(r.getIdRdv())
+                                    .append(" — ").append(r.getMessage()).append("\n");
+                        }
+                    }
+
+                    Object[] options = {"Ouvrir Notifications & Rappels", "OK"};
+                    int choice = JOptionPane.showOptionDialog(
+                            PatientWorkspaceFrame.this,
+                            msg.toString(),
+                            "Notifications & Rappels (M15)",
+                            JOptionPane.YES_NO_OPTION,
+                            pending.isEmpty() ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE,
+                            null,
+                            options,
+                            options[1]
+                    );
+                    if (choice == 0) {
+                        showAgendaTab(AgendaHubPanel.TAB_NOTIFICATIONS);
+                    }
+                } catch (Exception ex) {
+                    Alert.error(PatientWorkspaceFrame.this, errorMessage(ex, "Impossible de charger les notifications."));
+                }
+            }
+        }.execute();
+    }
+
+    private void refreshNotificationBadge() {
+        RappelService rappelService = resolveRappelService();
+        if (rappelService == null || header == null) {
+            return;
+        }
+        new SwingWorker<Integer, Void>() {
+            @Override
+            protected Integer doInBackground() {
+                try {
+                    return (int) rappelService.listerTousLesRappels(authService.getCurrentPrincipal())
+                            .stream().filter(r -> !r.isEnvoye()).count();
+                } catch (Exception ex) {
+                    return 0;
+                }
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    header.updateNotificationCount(get());
+                } catch (Exception ignored) {
+                }
+            }
+        }.execute();
+    }
+
+    private void showPrivileges() {
+        RoleRepo roleRepo = null;
+        try {
+            roleRepo = ApplicationContext.getInstance().getBean(RoleRepo.class);
+        } catch (Exception ignored) {
+        }
+        if (roleRepo == null) {
+            Alert.error(this, "RoleRepo n'est pas disponible dans ApplicationContext.");
+            return;
+        }
+        if (privilegesPanel == null) {
+            privilegesPanel = new PrivilegesPanel(roleRepo, principal);
+            content.add(privilegesPanel, PRIVILEGES);
+        } else {
+            privilegesPanel.chargerRoles();
+        }
+        cards.show(content, PRIVILEGES);
+        sidebar.select(PRIVILEGES);
+        configureBackContext();
+        contextSidebar.setVisible(true);
+    }
+
+    private void showAgenda() {
+        showAgendaTab(AgendaHubPanel.TAB_AGENDA);
     }
 
     private void showFileAttente() {
@@ -1124,6 +1241,7 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
         var back = Theme.actionButton("Retour aux patients", Theme.Symbol.BACK, false);
         back.addActionListener(e -> showPatients());
         contextSidebar.setActions(back);
+        contextSidebar.setVisible(true);
     }
 
     private void showPage(String name, JPanel panel) {

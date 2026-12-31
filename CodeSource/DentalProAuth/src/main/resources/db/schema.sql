@@ -358,6 +358,8 @@ CREATE TABLE rdvs (
     date_heure_debut DATETIME NOT NULL,
     date_heure_fin   DATETIME NOT NULL,
     statut           VARCHAR(30) NOT NULL DEFAULT 'PLANIFIE',
+    motif            VARCHAR(255) NULL,
+    arrivee_at       DATETIME NULL,
     id_patient       BIGINT NOT NULL,
     id_medecin       BIGINT NOT NULL,
     CONSTRAINT pk_rdvs PRIMARY KEY (id_rdv),
@@ -370,6 +372,7 @@ CREATE TABLE rdvs (
 
 CREATE INDEX idx_rdvs_medecin_debut ON rdvs (id_medecin, date_heure_debut);
 CREATE INDEX idx_rdvs_statut_debut ON rdvs (statut, date_heure_debut);
+CREATE INDEX idx_rdvs_arrivee ON rdvs (arrivee_at);
 
 CREATE TABLE indisponibilites (
     id_indisponibilite BIGINT NOT NULL AUTO_INCREMENT,
@@ -398,11 +401,12 @@ CREATE TABLE rappels (
 );
 
 -- Données fictives de démonstration (RG-13)
-INSERT INTO rdvs (date_heure_debut, date_heure_fin, statut, id_patient, id_medecin)
+INSERT INTO rdvs (date_heure_debut, date_heure_fin, statut, motif, arrivee_at, id_patient, id_medecin)
 VALUES
-    (CONCAT(CURDATE(), ' 09:00:00'), CONCAT(CURDATE(), ' 09:30:00'), 'ARRIVE', 1, 2),
-    (CONCAT(CURDATE(), ' 10:00:00'), CONCAT(CURDATE(), ' 10:45:00'), 'CONFIRME', 2, 2),
-    (CONCAT(CURDATE(), ' 11:00:00'), CONCAT(CURDATE(), ' 11:30:00'), 'PLANIFIE', 4, 2);
+    (CONCAT(CURDATE(), ' 09:00:00'), CONCAT(CURDATE(), ' 09:30:00'), 'ARRIVE', 'Soin de carie', CONCAT(CURDATE(), ' 08:52:00'), 1, 2),
+    (CONCAT(CURDATE(), ' 10:00:00'), CONCAT(CURDATE(), ' 10:45:00'), 'CONFIRME', 'Détartrage', NULL, 2, 2),
+    (CONCAT(CURDATE(), ' 11:00:00'), CONCAT(CURDATE(), ' 11:30:00'), 'PLANIFIE', 'Contrôle orthodontie', NULL, 4, 2),
+    (CONCAT(CURDATE(), ' 14:30:00'), CONCAT(CURDATE(), ' 15:00:00'), 'PLANIFIE', 'Extraction dent de sagesse', NULL, 5, 2);
 
 INSERT INTO rappels (id_rdv, canal, date_envoi, envoye, message)
 VALUES

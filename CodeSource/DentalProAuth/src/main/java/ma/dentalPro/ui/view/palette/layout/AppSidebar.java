@@ -35,13 +35,7 @@ public final class AppSidebar extends JPanel {
         menu.setBorder(BorderFactory.createEmptyBorder(Theme.SPACE_MD, 0, 0, 0));
 
         addItem(menu, "PATIENTS", "Patients", Theme.Symbol.PATIENT, navigation);
-        addItem(menu, "AGENDA", "Agenda", Theme.Symbol.APPOINTMENT, navigation);
-        addItem(menu, "FILE_ATTENTE", "File d'attente", Theme.Symbol.CLOCK, navigation);
-        addItem(menu, "RAPPELS", "Rappels", Theme.Symbol.EMAIL, navigation);
-        if (role == null || role == RoleType.ADMIN) {
-            addItem(menu, "USERS", "Utilisateurs", Theme.Symbol.SEX, navigation);
-            addItem(menu, "CABINET", "Cabinet", Theme.Symbol.HOME, navigation);
-        }
+        addItem(menu, "AGENDA", "Espace Agenda", Theme.Symbol.APPOINTMENT, navigation);
 
         var holder = new JPanel(new BorderLayout());
         holder.setOpaque(false);

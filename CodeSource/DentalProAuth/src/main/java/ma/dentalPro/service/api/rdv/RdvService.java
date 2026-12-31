@@ -12,12 +12,21 @@ public interface RdvService {
     default RDV planifierRdv(Long idPatient, Long idMedecin, LocalDateTime dateHeureDebut, LocalDateTime dateHeureFin) {
         return planifierRdv(idPatient, idMedecin, dateHeureDebut);
     }
+    default RDV planifierRdv(Long idPatient, Long idMedecin, LocalDateTime dateHeureDebut, LocalDateTime dateHeureFin, String motif) {
+        return planifierRdv(idPatient, idMedecin, dateHeureDebut, dateHeureFin);
+    }
     RDV replanifierRdv(Long idRdv, LocalDateTime nouvelleDateHeure);
     default RDV replanifierRdv(Long idRdv, LocalDateTime nouvelleDateDebut, LocalDateTime nouvelleDateFin) {
         return replanifierRdv(idRdv, nouvelleDateDebut);
     }
     List<RDV> consulterAgendaMedecinParJour(Long idMedecin, LocalDate date);
     List<RDV> consulterFileAttente(LocalDate date);
+    default List<RDV> consulterRdvAttendusJour(LocalDate date) {
+        return List.of();
+    }
+    default List<RDV> consulterEnCoursJour(LocalDate date) {
+        return List.of();
+    }
     default List<RDV> consulterSuiviFileJour(LocalDate date) {
         return consulterFileAttente(date);
     }

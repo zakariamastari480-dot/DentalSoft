@@ -18,6 +18,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
+import javafx.scene.control.DateCell;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -25,6 +26,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -70,21 +72,15 @@ public class CalendarFxAgendaView extends BorderPane {
     private final CalendarView calendarView = new CalendarView();
     private final Calendar<String> rdvCalendar = new Calendar<>("Rendez-vous");
     private final Calendar<String> indispoCalendar = new Calendar<>("Indisponibilités");
-    private final ListView<String> fileAttenteList = new ListView<>();
-    private final ListView<Indisponibilite> indispoList = new ListView<>();
+    private final ListView<RDV> rdvDuJourList = new ListView<>();
 
     private final TextField txtIdMedecin = new TextField("2");
     private final DatePicker datePicker = new DatePicker(LocalDate.now());
 
-    private final DatePicker dateDebutIndispoPicker = new DatePicker(LocalDate.now());
-    private final DatePicker dateFinIndispoPicker = new DatePicker(LocalDate.now());
-    private final TextField txtHeureDebutIndispo = new TextField("09:00");
-    private final TextField txtHeureFinIndispo = new TextField("19:00");
-    private final TextField txtMotifIndispo = new TextField();
-
     private final TextField txtIdPatient = new TextField();
     private final TextField txtHeureRdv = new TextField("09:00");
     private final TextField txtHeureFinRdv = new TextField("09:30");
+    private final TextField txtMotifRdv = new TextField();
     private final TextField txtIdRdvAction = new TextField();
     private final ComboBox<StatutRDV> cbStatut = new ComboBox<>();
     private final TextField txtNouvelleHeure = new TextField("10:30");
@@ -102,6 +98,7 @@ public class CalendarFxAgendaView extends BorderPane {
         }
 
         rdvCalendar.setStyle(Style.STYLE1);
+        rdvCalendar.setReadOnly(true);
         indispoCalendar.setStyle(Style.STYLE4);
         indispoCalendar.setReadOnly(true);
 
@@ -109,7 +106,8 @@ public class CalendarFxAgendaView extends BorderPane {
         source.getCalendars().addAll(rdvCalendar, indispoCalendar);
 
         configureCalendarView(source);
-        configureIndispoListCellFactory();
+        configureRdvDuJourList();
+        disablePastDates(datePicker);
 
         cbStatut.getItems().setAll(StatutRDV.values());
         if (!cbStatut.getItems().isEmpty()) {
@@ -118,8 +116,13 @@ public class CalendarFxAgendaView extends BorderPane {
 
         datePicker.valueProperty().addListener((_, _, newDate) -> {
             if (newDate != null) {
-                dateDebutIndispoPicker.setValue(newDate);
-                dateFinIndispoPicker.setValue(newDate);
+                if (newDate.isBefore(LocalDate.now())) {
+                    Platform.runLater(() -> datePicker.setValue(LocalDate.now()));
+                    showAlert(Alert.AlertType.WARNING, "Date passée refusée",
+                            "Impossible de sélectionner une date antérieure à aujourd'hui.");
+                    return;
+                }
+                rafraichirTout();
             }
         });
 
@@ -132,21 +135,33 @@ public class CalendarFxAgendaView extends BorderPane {
         rafraichirTout();
     }
 
-    private void configureIndispoListCellFactory() {
-        indispoList.setCellFactory(_ -> new ListCell<>() {
+    private void configureRdvDuJourList() {
+        rdvDuJourList.setCellFactory(_ -> new ListCell<>() {
             @Override
-            protected void updateItem(Indisponibilite item, boolean empty) {
+            protected void updateItem(RDV item, boolean empty) {
                 super.updateItem(item, empty);
                 if (empty || item == null) {
                     setText(null);
                     return;
                 }
-                String debut = item.getDateDebut() != null ? item.getDateDebut().format(DT_FORMAT) : "?";
-                String fin = item.getDateFin() != null ? item.getDateFin().format(DT_FORMAT) : "?";
-                String motif = (item.getMotif() != null && !item.getMotif().isBlank())
-                        ? " (" + item.getMotif().trim() + ")"
-                        : "";
-                setText("#" + item.getIdIndispo() + " | " + debut + " -> " + fin + motif);
+                String debut = item.getDateHeure() != null ? item.getDateHeure().toLocalTime().toString() : "?";
+                String fin = item.getDateHeureFin() != null ? item.getDateHeureFin().toLocalTime().toString() : "?";
+                setText("#" + item.getIdRdv() + " | " + debut + "-" + fin + " | "
+                        + item.getPatientDisplay() + " [" + item.getStatut() + "]");
+            }
+        });
+        rdvDuJourList.getSelectionModel().selectedItemProperty().addListener((_, _, selected) -> {
+            if (selected != null && selected.getIdRdv() != null) {
+                txtIdRdvAction.setText(String.valueOf(selected.getIdRdv()));
+                if (selected.getStatut() != null) {
+                    cbStatut.setValue(selected.getStatut());
+                }
+                if (selected.getDateHeure() != null) {
+                    txtNouvelleHeure.setText(selected.getDateHeure().toLocalTime().toString().substring(0, 5));
+                }
+                if (selected.getDateHeureFin() != null) {
+                    txtNouvelleHeureFin.setText(selected.getDateHeureFin().toLocalTime().toString().substring(0, 5));
+                }
             }
         });
     }
@@ -160,6 +175,17 @@ public class CalendarFxAgendaView extends BorderPane {
         calendarView.setShowSourceTray(false);
         calendarView.setShowDeveloperConsole(false);
         calendarView.setShowPageSwitcher(false);
+        calendarView.setEntryFactory(_ -> null);
+        calendarView.dateProperty().addListener((_, _, newDate) -> {
+            if (newDate != null && newDate.isBefore(LocalDate.now())) {
+                Platform.runLater(() -> {
+                    calendarView.setDate(LocalDate.now());
+                    datePicker.setValue(LocalDate.now());
+                });
+                showAlert(Alert.AlertType.WARNING, "Date passée refusée",
+                        "Impossible de sélectionner ou créer un rendez-vous sur une date passée.");
+            }
+        });
         calendarView.setStyle(
                 "-fx-background-color: " + FX_SURFACE + ";"
                         + "-fx-border-color: " + FX_BORDER + ";"
@@ -213,60 +239,6 @@ public class CalendarFxAgendaView extends BorderPane {
         return bar;
     }
 
-    private VBox buildIsolatedIndispoCard() {
-        VBox card = new VBox(6);
-        card.setPadding(new Insets(8));
-        card.setStyle(
-                "-fx-background-color: " + FX_FIELD_BG + ";"
-                        + "-fx-border-color: " + FX_ACCENT + ";"
-                        + "-fx-border-width: 1;"
-                        + "-fx-border-radius: 8;"
-                        + "-fx-background-radius: 8;"
-        );
-
-        HBox datesRow = growRow(dateDebutIndispoPicker, dateFinIndispoPicker);
-
-        txtHeureDebutIndispo.setPromptText("09:00");
-        txtHeureFinIndispo.setPromptText("19:00");
-        HBox heuresRow = growRow(txtHeureDebutIndispo, txtHeureFinIndispo);
-
-        txtMotifIndispo.setPromptText("Motif (ex: Congé)");
-        txtMotifIndispo.setMaxWidth(Double.MAX_VALUE);
-
-        Button btnAjouter = createButton("Ajouter", "ACCENT", true);
-        btnAjouter.setOnAction(_ -> ajouterIndispoDepuisChamps());
-
-        Button btnSupprimer = createButton("Supprimer", "SECONDARY", true);
-        btnSupprimer.setOnAction(_ -> supprimerIndispoSelectionnee());
-
-        boolean canEditIndispo = (principal == null || principal.role() == RoleType.MEDECIN || principal.role() == RoleType.ADMIN);
-        dateDebutIndispoPicker.setDisable(!canEditIndispo);
-        dateFinIndispoPicker.setDisable(!canEditIndispo);
-        txtHeureDebutIndispo.setDisable(!canEditIndispo);
-        txtHeureFinIndispo.setDisable(!canEditIndispo);
-        txtMotifIndispo.setDisable(!canEditIndispo);
-        btnAjouter.setDisable(!canEditIndispo);
-        btnSupprimer.setDisable(!canEditIndispo);
-
-        indispoList.setPrefHeight(120);
-
-        card.getChildren().add(createTitleLabel("Indisponibilités"));
-        if (!canEditIndispo) {
-            Label infoRole = new Label("Lecture seule — déclaration réservée au Médecin (BF-16)");
-            infoRole.setStyle("-fx-text-fill: #667784; -fx-font-size: 11px; -fx-font-style: italic;");
-            infoRole.setWrapText(true);
-            card.getChildren().add(infoRole);
-        }
-        card.getChildren().addAll(
-                datesRow,
-                heuresRow,
-                txtMotifIndispo,
-                growRow(btnAjouter, btnSupprimer),
-                indispoList
-        );
-        return card;
-    }
-
     private ScrollPane buildRightPanel() {
         VBox box = new VBox(8);
         box.setPadding(new Insets(8));
@@ -280,6 +252,8 @@ public class CalendarFxAgendaView extends BorderPane {
         txtHeureRdv.setPrefWidth(60);
         txtHeureFinRdv.setPromptText("Fin");
         txtHeureFinRdv.setPrefWidth(60);
+        txtMotifRdv.setPromptText("Motif (ex: Soin de carie, Détartrage)");
+        txtMotifRdv.setMaxWidth(Double.MAX_VALUE);
         Button btnPlanifier = createButton("Planifier", "PRIMARY", true);
         btnPlanifier.setOnAction(_ -> planifierNouveauRdv());
         HBox nouveauRdvRow = new HBox(5, txtIdPatient, txtHeureRdv, txtHeureFinRdv);
@@ -318,14 +292,16 @@ public class CalendarFxAgendaView extends BorderPane {
         HBox replanifRow = new HBox(5, txtNouvelleHeure, txtNouvelleHeureFin, btnReplanifier);
         replanifRow.setAlignment(Pos.CENTER_LEFT);
 
-        Button btnRefreshFile = createButton("Actualiser File d'attente", "SECONDARY", true);
-        btnRefreshFile.setOnAction(_ -> chargerFileAttente());
+        rdvDuJourList.setPrefHeight(220);
 
-        fileAttenteList.setPrefHeight(110);
+        Label hintRdv = new Label("Cliquez sur un RDV pour pré-remplir son ID ci-dessus");
+        hintRdv.setStyle("-fx-text-fill: #667784; -fx-font-size: 11px; -fx-font-style: italic;");
+        hintRdv.setWrapText(true);
 
         box.getChildren().addAll(
                 createTitleLabel("Nouveau RDV (Début / Fin)"),
                 nouveauRdvRow,
+                txtMotifRdv,
                 btnPlanifier,
                 new Separator(),
                 createTitleLabel("Action sur RDV"),
@@ -333,10 +309,9 @@ public class CalendarFxAgendaView extends BorderPane {
                 statutRow,
                 replanifRow,
                 new Separator(),
-                createTitleLabel("File d'attente (ARRIVE)"),
-                fileAttenteList,
-                btnRefreshFile,
-                buildIsolatedIndispoCard()
+                createTitleLabel("RDV du jour"),
+                hintRdv,
+                rdvDuJourList
         );
 
         ScrollPane scroll = new ScrollPane(box);
@@ -362,14 +337,13 @@ public class CalendarFxAgendaView extends BorderPane {
 
     private void applyStyles() {
         for (Control ctrl : List.of(
-                txtIdMedecin, txtMotifIndispo, txtIdPatient, txtHeureRdv, txtHeureFinRdv,
-                txtIdRdvAction, txtNouvelleHeure, txtNouvelleHeureFin, txtHeureDebutIndispo, txtHeureFinIndispo,
-                datePicker, dateDebutIndispoPicker, dateFinIndispoPicker, cbStatut
+                txtIdMedecin, txtIdPatient, txtHeureRdv, txtHeureFinRdv, txtMotifRdv,
+                txtIdRdvAction, txtNouvelleHeure, txtNouvelleHeureFin,
+                datePicker, cbStatut
         )) {
             ctrl.setStyle(FIELD_STYLE);
         }
-        fileAttenteList.setStyle(LIST_STYLE);
-        indispoList.setStyle(LIST_STYLE);
+        rdvDuJourList.setStyle(LIST_STYLE);
     }
 
     private Label createTitleLabel(String text) {
@@ -415,6 +389,12 @@ public class CalendarFxAgendaView extends BorderPane {
         LocalDate date = getSelectedDate();
         if (idMedecin == null || idPatient == null || heureDebut == null || heureFin == null) return;
 
+        if (date.isBefore(LocalDate.now())) {
+            showAlert(Alert.AlertType.ERROR, "Date passée refusée",
+                    "Impossible de planifier un rendez-vous sur une date passée.");
+            return;
+        }
+
         LocalDateTime debut = LocalDateTime.of(date, heureDebut);
         LocalDateTime fin = LocalDateTime.of(date, heureFin);
         if (!fin.isAfter(debut)) {
@@ -424,8 +404,9 @@ public class CalendarFxAgendaView extends BorderPane {
         }
 
         try {
-            rdvService.planifierRdv(idPatient, idMedecin, debut, fin);
+            rdvService.planifierRdv(idPatient, idMedecin, debut, fin, txtMotifRdv.getText());
             txtIdPatient.clear();
+            txtMotifRdv.clear();
             rafraichirTout();
         } catch (RuntimeException ex) {
             showAlert(Alert.AlertType.ERROR, "Planification impossible", ex.getMessage());
@@ -470,6 +451,12 @@ public class CalendarFxAgendaView extends BorderPane {
         LocalDate date = getSelectedDate();
         if (idRdv == null || heureDebut == null || heureFin == null) return;
 
+        if (date.isBefore(LocalDate.now())) {
+            showAlert(Alert.AlertType.ERROR, "Date passée refusée",
+                    "Impossible de replanifier un rendez-vous sur une date passée.");
+            return;
+        }
+
         LocalDateTime debut = LocalDateTime.of(date, heureDebut);
         LocalDateTime fin = LocalDateTime.of(date, heureFin);
         if (!fin.isAfter(debut)) {
@@ -501,61 +488,6 @@ public class CalendarFxAgendaView extends BorderPane {
         }
     }
 
-    private void ajouterIndispoDepuisChamps() {
-        Long idMedecin = parseLong(txtIdMedecin.getText(), "ID Médecin");
-        if (idMedecin == null) return;
-
-        LocalDate dateDebut = dateDebutIndispoPicker.getValue() != null
-                ? dateDebutIndispoPicker.getValue()
-                : getSelectedDate();
-        LocalDate dateFin = dateFinIndispoPicker.getValue() != null
-                ? dateFinIndispoPicker.getValue()
-                : dateDebut;
-
-        LocalTime heureDebut = parseTime(txtHeureDebutIndispo.getText(), "Heure début");
-        LocalTime heureFin = parseTime(txtHeureFinIndispo.getText(), "Heure fin");
-        if (heureDebut == null || heureFin == null) return;
-
-        LocalDateTime debut = LocalDateTime.of(dateDebut, heureDebut);
-        LocalDateTime fin = LocalDateTime.of(dateFin, heureFin);
-
-        if (!fin.isAfter(debut)) {
-            showAlert(Alert.AlertType.ERROR, "Période invalide",
-                    "La date/heure de fin doit être postérieure à la date/heure de début.");
-            return;
-        }
-
-        try {
-            String motif = txtMotifIndispo.getText().isBlank()
-                    ? "Indisponibilité médecin"
-                    : txtMotifIndispo.getText().trim();
-
-            rdvService.declarerIndisponibilite(idMedecin, debut, fin, motif);
-            txtMotifIndispo.clear();
-            datePicker.setValue(dateDebut);
-            rafraichirTout();
-            showAlert(Alert.AlertType.INFORMATION, "Indisponibilité enregistrée",
-                    "Période : " + debut.format(DT_FORMAT) + " -> " + fin.format(DT_FORMAT));
-        } catch (RuntimeException ex) {
-            showAlert(Alert.AlertType.ERROR, "Déclaration impossible", ex.getMessage());
-        }
-    }
-
-    private void supprimerIndispoSelectionnee() {
-        Indisponibilite selected = indispoList.getSelectionModel().getSelectedItem();
-        if (selected == null || selected.getIdIndispo() == null) {
-            showAlert(Alert.AlertType.ERROR, "Sélection requise", "Choisis une indisponibilité dans la liste.");
-            return;
-        }
-
-        try {
-            rdvService.supprimerIndisponibilite(selected.getIdIndispo());
-            rafraichirTout();
-        } catch (RuntimeException ex) {
-            showAlert(Alert.AlertType.ERROR, "Suppression impossible", ex.getMessage());
-        }
-    }
-
     public void rafraichirTout() {
         Long idMedecin = parseLong(txtIdMedecin.getText(), "ID Médecin");
         LocalDate date = getSelectedDate();
@@ -569,13 +501,15 @@ public class CalendarFxAgendaView extends BorderPane {
                 calendarView.setDate(date);
                 rdvCalendar.clear();
                 indispoCalendar.clear();
-                indispoList.getItems().setAll(indispos);
+                rdvDuJourList.getItems().setAll(rdvs);
 
                 for (RDV rdv : rdvs) {
+                    String motifSuffix = (rdv.getMotif() != null && !rdv.getMotif().isBlank())
+                            ? " — " + rdv.getMotif() : "";
                     Entry<String> entry = new Entry<>(
                             "RDV #" + rdv.getIdRdv()
-                                    + " - Patient #" + rdv.getIdPatient()
-                                    + " [" + rdv.getStatut() + "]"
+                                    + " - " + rdv.getPatientDisplay()
+                                    + " [" + rdv.getStatut() + "]" + motifSuffix
                     );
                     entry.setInterval(rdv.getDateHeure(), rdv.getDateHeureFin());
                     rdvCalendar.addEntry(entry);
@@ -589,24 +523,25 @@ public class CalendarFxAgendaView extends BorderPane {
                     indispoCalendar.addEntry(entry);
                 }
             });
-
-            chargerFileAttente();
         } catch (RuntimeException ex) {
             showAlert(Alert.AlertType.ERROR, "Chargement agenda impossible", ex.getMessage());
         }
     }
 
-    private void chargerFileAttente() {
-        LocalDate date = getSelectedDate();
-        List<RDV> file = rdvService.consulterFileAttente(date);
-        Platform.runLater(() -> {
-            fileAttenteList.getItems().clear();
-            for (RDV rdv : file) {
-                fileAttenteList.getItems().add(
-                        "RDV #" + rdv.getIdRdv()
-                                + " | Patient #" + rdv.getIdPatient()
-                                + " | " + rdv.getDateHeure().toLocalTime()
-                );
+    private void disablePastDates(DatePicker picker) {
+        picker.setEditable(false);
+        picker.setDayCellFactory(_ -> new DateCell() {
+            @Override
+            public void updateItem(LocalDate item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    return;
+                }
+                if (item.isBefore(LocalDate.now())) {
+                    setDisable(true);
+                    setStyle("-fx-background-color: #eef2f5; -fx-text-fill: #a5b4c0;");
+                    setTooltip(new Tooltip("Date passée — sélection impossible"));
+                }
             }
         });
     }

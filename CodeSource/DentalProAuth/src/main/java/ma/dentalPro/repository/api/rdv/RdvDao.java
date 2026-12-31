@@ -11,6 +11,12 @@ public interface RdvDao {
     List<RDV> findByPatientId(Long idPatient);
     List<RDV> findByMedecinAndPeriod(Long idMedecin, LocalDateTime debut, LocalDateTime fin);
     List<RDV> findFileAttenteByDate(LocalDateTime debutJour, LocalDateTime finJour);
+    default List<RDV> findAttendusByDate(LocalDateTime debutJour, LocalDateTime finJour) {
+        return List.of();
+    }
+    default List<RDV> findEnCoursByDate(LocalDateTime debutJour, LocalDateTime finJour) {
+        return List.of();
+    }
     default List<RDV> findSuiviJourByDate(LocalDateTime debutJour, LocalDateTime finJour) {
         return findFileAttenteByDate(debutJour, finJour);
     }
