@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 -- ============================================================================
 -- Création et sélection de la base de données DentalPro
 -- ============================================================================
@@ -342,7 +342,7 @@ INSERT INTO antecedents (id_dossier, code, type, libelle, description, priorite,
                                                                                             (NULL, 'ANT-003', 'AUTRE',    'Diabète',                  'Diabète (type 1 ou type 2)',                   'MOYENNE', TRUE),
                                                                                             (NULL, 'ANT-004', 'AUTRE',    'Hypertension artérielle',  'Hypertension artérielle',                      'MOYENNE', TRUE),
                                                                                             (NULL, 'ANT-005', 'AUTRE',    'Anticoagulants',           'Troubles de la coagulation / anticoagulants',   'HAUTE',   TRUE);
-=======
+
 -- =============================================================================
 -- DentalSoft-G2 (DentalPro) — Schéma SQL Complet (MySQL 8.4)
 -- Basé sur le starter DentalProAuth + Diagramme de Classes Complet (Modules 1 à 5)
@@ -1326,4 +1326,4 @@ VALUES
 
 INSERT INTO fournisseur_medicaments (id_fournisseur, id_medicament)
 VALUES (1, 1), (1, 2), (1, 4), (2, 2), (2, 3), (2, 4);
->>>>>>> origin/hind-br
+
