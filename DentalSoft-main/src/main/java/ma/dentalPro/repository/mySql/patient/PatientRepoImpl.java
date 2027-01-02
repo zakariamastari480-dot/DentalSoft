@@ -128,6 +128,25 @@ public class PatientRepoImpl implements PatientRepo {
     }
 
     @Override
+    public boolean updateMutuelle(Long idPatient, Long idMutuelle, String nomMutuelle, String numeroAssurance) {
+        if (idPatient == null) return false;
+        PreparedStatement statement = null;
+        try {
+            statement = JdbcUtil.prepareStatement(connection,
+                    "UPDATE patients SET id_mutuelle = ?, mutuelle = ?, numero_assurance = ? WHERE id_patient = ?",
+                    false, idMutuelle, nomMutuelle, numeroAssurance, idPatient);
+            var affectedRows = statement.executeUpdate();
+            JdbcUtil.logAffectedRows("Mutuelle du patient", affectedRows);
+            return affectedRows > 0 || patientExists(idPatient);
+        } catch (SQLException e) {
+            throw JdbcUtil.dataAccessException(
+                    "Erreur pendant le changement de mutuelle du patient " + idPatient, e);
+        } finally {
+            JdbcUtil.closeResource(statement);
+        }
+    }
+
+    @Override
     public boolean updateArchive(Long idPatient, boolean archive) {
         if (idPatient == null) return false;
         PreparedStatement statement = null;

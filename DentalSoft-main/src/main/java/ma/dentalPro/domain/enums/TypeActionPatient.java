@@ -7,7 +7,9 @@ public enum TypeActionPatient {
     ARCHIVAGE("Archivage"),
     DESARCHIVAGE("Désarchivage"),
     DOCUMENT_AJOUTE("Document ajouté"),
-    DOCUMENT_SUPPRIME("Document supprimé");
+    DOCUMENT_SUPPRIME("Document supprimé"),
+    ANTECEDENT_AJOUTE("Antécédent ajouté"),
+    ANTECEDENT_MODIFIE("Antécédent modifié");
 
     private final String libelle;
 

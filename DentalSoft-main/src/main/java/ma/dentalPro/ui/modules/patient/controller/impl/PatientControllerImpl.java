@@ -154,6 +154,14 @@ public class PatientControllerImpl implements PatientController {
         return mutuelleService.deleteById(idMutuelle);
     }
 
+    @Override public PatientDetailsDto attachMutuelle(Long idPatient, Long idMutuelle, String numeroAssurance) {
+        return service.attacherMutuelle(idPatient, idMutuelle, numeroAssurance);
+    }
+
+    @Override public PatientDetailsDto detachMutuelle(Long idPatient) {
+        return service.detacherMutuelle(idPatient);
+    }
+
     @Override
     public DossierMedicalDto getDossierMedical(Long idPatient) {
         return dossierMedicalService.findByPatientId(idPatient);

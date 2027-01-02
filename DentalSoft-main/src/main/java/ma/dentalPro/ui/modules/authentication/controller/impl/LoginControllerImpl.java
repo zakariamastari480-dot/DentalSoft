@@ -16,10 +16,10 @@ import ma.dentalPro.ui.view.palette.alert.Alert;
 @Getter @Setter
 public class LoginControllerImpl implements LoginController {
 
-   private final AuthService service;
-   private final PatientController patientController;
+    private final AuthService service;
+    private final PatientController patientController;
 
-   private LoginUI view;
+    private LoginUI view;
 
     public LoginControllerImpl(AuthService service, PatientController patientController) {
         this.service = service;
@@ -75,7 +75,13 @@ public class LoginControllerImpl implements LoginController {
     public void onLoginSuccess(UserPrincipal principal) {
 
         ConsoleLogger.log("LOGIN SUCCESS: " + principal.nom() + " => [ username : " + principal.login() + " ]");
-        patientController.showPatients(principal);
+        if (principal.role() == ma.dentalPro.domain.enums.RoleType.ADMIN) {
+            // l'administrateur gère les comptes et n'accède pas aux patients
+            javax.swing.SwingUtilities.invokeLater(() ->
+                    new ma.dentalPro.ui.modules.users.UserManagementFrame(principal).setVisible(true));
+        } else {
+            patientController.showPatients(principal);
+        }
 
     }
 }

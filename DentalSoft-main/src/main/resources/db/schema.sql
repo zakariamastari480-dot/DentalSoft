@@ -8,7 +8,7 @@ CREATE SCHEMA IF NOT EXISTS dentalProAuthDB
     DEFAULT COLLATE utf8mb4_unicode_ci;
 
 USE dentalProAuthDB;
-
+SET FOREIGN_KEY_CHECKS = 0;
 -- Suppression dans l'ordre inverse des dépendances de clés étrangères.
 DROP TABLE IF EXISTS paiements;
 DROP TABLE IF EXISTS factures;
@@ -38,12 +38,13 @@ DROP TABLE IF EXISTS administrateurs;
 DROP TABLE IF EXISTS role_privileges;
 DROP TABLE IF EXISTS utilisateur_roles;
 DROP TABLE IF EXISTS privileges;
+
 DROP TABLE IF EXISTS utilisateurs;
 DROP TABLE IF EXISTS roles;
 DROP TABLE IF EXISTS cabinets;
 DROP TABLE IF EXISTS patients;
 DROP TABLE IF EXISTS mutuelles;
-
+SET FOREIGN_KEY_CHECKS = 1;
 -- =============================================================================
 -- MODULE 1 : PATIENTS, MUTUELLES & DOSSIER MÉDICAL (Hind)
 -- =============================================================================
@@ -1011,3 +1012,13 @@ USE dentalProAuthDB;
 -- La secrétaire ne gère plus les antécédents médicaux (BF-12)
 DELETE FROM role_privileges WHERE id_role = 3 AND id_privilege = 16;
 
+USE dentalProAuthDB;
+INSERT IGNORE INTO privileges (code, libelle) VALUES ('USER_MANAGE', 'Gérer les comptes utilisateurs et leurs rôles'),
+                                                     ('CABINET_MANAGE', 'Gérer les paramètres du cabinet');
+DELETE FROM role_privileges;
+INSERT INTO role_privileges (id_role, id_privilege)
+SELECT r.id_role, p.id_privilege FROM roles r JOIN privileges p ON
+    p.code IN ('AUTH_SESSION_MANAGE','PROFILE_SELF_MANAGE')
+        OR (r.type = 'ADMIN' AND p.code IN ('USER_MANAGE','CABINET_MANAGE'))
+        OR (r.type IN ('MEDECIN','SECRETAIRE') AND p.code IN ('PATIENT_CREATE','PATIENT_READ','PATIENT_UPDATE'))
+        OR (r.type = 'MEDECIN' AND p.code IN ('MEDICAL_RECORD_CREATE','MEDICAL_RECORD_READ','MEDICAL_ANTECEDENT_MANAGE'));

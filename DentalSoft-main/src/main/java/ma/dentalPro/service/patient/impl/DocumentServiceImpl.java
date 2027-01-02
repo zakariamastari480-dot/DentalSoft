@@ -31,11 +31,14 @@ public class DocumentServiceImpl implements DocumentService {
     private final DocumentStorage storage;
     private final HistoriquePatientService historiqueService;
     private final JdbcTransactionManager transactionManager;
+    private final ma.dentalPro.service.shared.security.AccessControl accessControl;
 
     public DocumentServiceImpl(DocumentRepo documentRepo, DossierMedicalRepo dossierRepo,
                                PatientRepo patientRepo, DocumentStorage storage,
                                HistoriquePatientService historiqueService,
-                               JdbcTransactionManager transactionManager) {
+                               JdbcTransactionManager transactionManager,
+                               ma.dentalPro.service.shared.security.AccessControl accessControl) {
+        this.accessControl = accessControl;
         this.documentRepo = documentRepo;
         this.dossierRepo = dossierRepo;
         this.patientRepo = patientRepo;
@@ -46,6 +49,7 @@ public class DocumentServiceImpl implements DocumentService {
 
     @Override
     public List<DocumentDto> findByPatientId(Long idPatient) {
+        accessControl.requireClinicalAccess("documents et radios");
         requireId(idPatient, "L'identifiant du patient est obligatoire");
         var dossier = dossierRepo.findByPatientId(idPatient);
         if (dossier == null) return List.of();
@@ -54,6 +58,7 @@ public class DocumentServiceImpl implements DocumentService {
 
     @Override
     public DocumentDto add(DocumentAddRequest request) {
+        accessControl.requireClinicalAccess("documents et radios");
         if (request == null) throw new ServiceException("La demande d'ajout est obligatoire");
         requireId(request.idPatient(), "L'identifiant du patient est obligatoire");
         if (request.type() == null) throw new ServiceException("Le type de document est obligatoire");
@@ -88,6 +93,7 @@ public class DocumentServiceImpl implements DocumentService {
 
     @Override
     public boolean delete(Long idDocument) {
+        accessControl.requireClinicalAccess("documents et radios");
         requireId(idDocument, "L'identifiant du document est obligatoire");
         var document = documentRepo.findById(idDocument);
         if (document == null) throw new ServiceException("Document introuvable : " + idDocument);
@@ -110,6 +116,7 @@ public class DocumentServiceImpl implements DocumentService {
 
     @Override
     public Path resolveFile(Long idDocument) {
+        accessControl.requireClinicalAccess("documents et radios");
         requireId(idDocument, "L'identifiant du document est obligatoire");
         var document = documentRepo.findById(idDocument);
         if (document == null) throw new ServiceException("Document introuvable : " + idDocument);

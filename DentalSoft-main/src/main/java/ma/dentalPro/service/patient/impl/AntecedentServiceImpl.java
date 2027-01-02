@@ -2,6 +2,7 @@ package ma.dentalPro.service.patient.impl;
 
 import java.util.List;
 import lombok.AllArgsConstructor;
+import ma.dentalPro.domain.enums.TypeActionPatient;
 import ma.dentalPro.domain.enums.TypeAntecedent;
 import ma.dentalPro.domain.patient.Antecedent;
 import ma.dentalPro.dto.patient.mapper.PatientDtoMapper;
@@ -11,14 +12,18 @@ import ma.dentalPro.dto.patient.response.AntecedentDto;
 import ma.dentalPro.dto.patient.response.DossierAntecedentDto;
 import ma.dentalPro.repository.api.patient.AntecedentRepo;
 import ma.dentalPro.service.patient.api.AntecedentService;
+import ma.dentalPro.service.patient.api.HistoriquePatientService;
 import ma.dentalPro.service.shared.exception.ServiceException;
 import ma.dentalPro.service.shared.security.AccessControl;
+import ma.dentalPro.service.shared.transaction.JdbcTransactionManager;
 
 @AllArgsConstructor
 public class AntecedentServiceImpl implements AntecedentService {
 
     private final AntecedentRepo antecedentRepo;
     private final AccessControl accessControl;
+    private final HistoriquePatientService historiqueService;
+    private final JdbcTransactionManager transactionManager;
 
     @Override public List<AntecedentDto> findAll() {
         return antecedentRepo.findAll().stream().map(PatientDtoMapper::toAntecedent).toList();
@@ -57,6 +62,7 @@ public class AntecedentServiceImpl implements AntecedentService {
 
     @Override public List<AntecedentDto> findByPatientId(Long patientId) {
         requireId(patientId, "L'identifiant du patient est obligatoire");
+        if (!accessControl.canAccessClinicalData()) return List.of();
         return antecedentRepo.findByPatientId(patientId).stream()
                 .map(PatientDtoMapper::toAntecedent).toList();
     }
@@ -111,8 +117,16 @@ public class AntecedentServiceImpl implements AntecedentService {
             throw new ServiceException("Antécédent du dossier introuvable : " + request.id());
         }
         refuserSiArchive(patientId);
-        return antecedentRepo.updateDossierAntecedent(
-                request.id(), request.niveauRisque(), commentaire.isEmpty() ? null : commentaire);
+        return transactionManager.execute(() -> {
+            var modifie = antecedentRepo.updateDossierAntecedent(
+                    request.id(), request.niveauRisque(), commentaire.isEmpty() ? null : commentaire);
+            if (modifie) {
+                // aucune donnée clinique : la secrétaire peut lire l'historique
+                historiqueService.enregistrer(patientId, TypeActionPatient.ANTECEDENT_MODIFIE,
+                        "Antécédent du dossier médical modifié");
+            }
+            return modifie;
+        });
     }
 
     /** BF-13 + RG-04 : réservé au médecin, refusé si le patient est archivé. */
@@ -134,13 +148,17 @@ public class AntecedentServiceImpl implements AntecedentService {
         if (commentaire.length() > 2000) {
             throw new ServiceException("Le commentaire ne doit pas dépasser 2000 caractères");
         }
-        var ajoute = antecedentRepo.addToDossier(request.idPatient(), request.idAntecedent(),
-                request.niveauRisque(), commentaire.isEmpty() ? null : commentaire);
-        if (!ajoute) {
-            throw new ServiceException("Impossible d'ajouter l'antécédent : "
-                    + "le patient n'a pas de dossier médical");
-        }
-        return true;
+        return transactionManager.execute(() -> {
+            var ajoute = antecedentRepo.addToDossier(request.idPatient(), request.idAntecedent(),
+                    request.niveauRisque(), commentaire.isEmpty() ? null : commentaire);
+            if (!ajoute) {
+                throw new ServiceException("Impossible d'ajouter l'antécédent : "
+                        + "le patient n'a pas de dossier médical");
+            }
+            historiqueService.enregistrer(request.idPatient(), TypeActionPatient.ANTECEDENT_AJOUTE,
+                    "Antécédent ajouté au dossier médical");
+            return true;
+        });
     }
 
     private void refuserSiArchive(Long patientId) {

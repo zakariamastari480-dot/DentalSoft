@@ -20,6 +20,7 @@ public class MutuelleServiceImpl implements MutuelleService {
 
     private final MutuelleRepo mutuelleRepo;
     private final JdbcTransactionManager transactionManager;
+    private final ma.dentalPro.service.shared.security.AccessControl accessControl;
 
     @Override public List<MutuelleDto> findAll() {
         return mutuelleRepo.findAll().stream().map(PatientDtoMapper::toMutuelle).toList();
@@ -33,6 +34,7 @@ public class MutuelleServiceImpl implements MutuelleService {
     }
 
     @Override public MutuelleDto save(MutuelleDto dto) {
+        accessControl.requirePatientAccess();
         var mutuelle = normalize(dto);
         return transactionManager.execute(() -> {
             requireCodeLibre(mutuelle.getCode(), null);
@@ -42,6 +44,7 @@ public class MutuelleServiceImpl implements MutuelleService {
     }
 
     @Override public boolean update(MutuelleDto dto) {
+        accessControl.requirePatientAccess();
         if (dto == null || dto.id() == null) {
             throw new ServiceException("La mutuelle et son identifiant sont obligatoires");
         }
@@ -53,6 +56,7 @@ public class MutuelleServiceImpl implements MutuelleService {
     }
 
     @Override public boolean deleteById(Long id) {
+        accessControl.requirePatientAccess();
         requireId(id);
         return transactionManager.execute(() -> {
             var nombre = mutuelleRepo.countPatients(id);

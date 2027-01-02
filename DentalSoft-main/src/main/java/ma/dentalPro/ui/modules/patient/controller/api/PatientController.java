@@ -61,6 +61,10 @@ public interface PatientController {
 
     boolean deleteMutuelle(Long idMutuelle);
 
+    PatientDetailsDto attachMutuelle(Long idPatient, Long idMutuelle, String numeroAssurance);
+
+    PatientDetailsDto detachMutuelle(Long idPatient);
+
     DossierMedicalDto getDossierMedical(Long idPatient);
 
     boolean updateDossierMedical(DossierMedicalUpdateRequest request);

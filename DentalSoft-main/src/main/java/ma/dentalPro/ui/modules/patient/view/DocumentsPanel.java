@@ -34,6 +34,7 @@ public class DocumentsPanel extends JPanel {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
     private final JTable table = new JTable(model);
+    private TablePager pager;
     private final JLabel count = new JLabel();
     private List<DocumentDto> documents = List.of();
 
@@ -57,7 +58,8 @@ public class DocumentsPanel extends JPanel {
                 if (event.getClickCount() == 2) openSelected();
             }
         });
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        pager = new TablePager(table);
+        add(pager, BorderLayout.CENTER);
         add(buildFooter(), BorderLayout.SOUTH);
         reload();
     }
@@ -87,7 +89,13 @@ public class DocumentsPanel extends JPanel {
 
     private void reload() {
         try {
-            documents = controller.getDocuments(patientId);
+            var liste = new java.util.ArrayList<>(controller.getDocuments(patientId));
+            // ordre déterministe : les plus récents d'abord, puis l'identifiant
+            liste.sort(java.util.Comparator
+                    .comparing((DocumentDto d) -> d.dateAjout(),
+                            java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder()))
+                    .thenComparing(d -> d.id()));
+            documents = liste;
         } catch (RuntimeException exception) {
             documents = List.of();
             Alert.error(this, message(exception, "Impossible de charger les documents."));
@@ -100,6 +108,7 @@ public class DocumentsPanel extends JPanel {
                     document.fichierDisponible() ? "Oui" : "Fichier manquant"
             });
         }
+        pager.apply();
         count.setText(documents.isEmpty()
                 ? "Aucun document dans ce dossier"
                 : documents.size() + " document(s) dans ce dossier");

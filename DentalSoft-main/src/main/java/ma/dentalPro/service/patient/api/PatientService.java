@@ -22,6 +22,12 @@ public interface PatientService {
 
     PatientDetailsDto update(PatientUpdateRequest request);
 
+    /** Attache une mutuelle au patient, ou remplace l'actuelle. */
+    PatientDetailsDto attacherMutuelle(Long idPatient, Long idMutuelle, String numeroAssurance);
+
+    /** Détache la mutuelle du patient ; elle reste dans le référentiel. */
+    PatientDetailsDto detacherMutuelle(Long idPatient);
+
     /** BF-10 / RG-04 : archive le patient sans supprimer son dossier. */
     PatientDetailsDto archiver(Long idPatient);
 

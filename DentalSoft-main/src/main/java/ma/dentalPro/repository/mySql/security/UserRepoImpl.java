@@ -84,6 +84,49 @@ public class UserRepoImpl implements UserRepo {
     }
 
     @Override
+    public boolean isActive(Long id) {
+        PreparedStatement statement = null;
+        ResultSet resultSet = null;
+        try {
+            statement = JdbcUtil.prepareStatement(connection,
+                    "SELECT actif FROM utilisateurs WHERE id_utilisateur = ?", false, id);
+            resultSet = statement.executeQuery();
+            return resultSet.next() && resultSet.getBoolean(1);
+        } catch (SQLException e) {
+            throw JdbcUtil.dataAccessException("Erreur pendant la lecture de l'état du compte", e);
+        } finally {
+            JdbcUtil.closeResource(resultSet);
+            JdbcUtil.closeResource(statement);
+        }
+    }
+
+    @Override
+    public void setActive(Long id, boolean actif) {
+        executeSubtypeUpdate("UPDATE utilisateurs SET actif = ? WHERE id_utilisateur = ?", actif, id);
+        executeSubtypeUpdate("UPDATE staff SET actif = ? WHERE id_utilisateur = ?", actif, id);
+    }
+
+    @Override
+    public void ensureRoleProfile(Long id, ma.dentalPro.domain.enums.RoleType type,
+                                  String specialite, String numeroOrdre, String poste, String matricule) {
+        if (type == ma.dentalPro.domain.enums.RoleType.ADMIN) {
+            executeSubtypeUpdate("INSERT IGNORE INTO administrateurs (id_utilisateur, niveau_acces) "
+                    + "VALUES (?, 'ADMIN')", id);
+            return;
+        }
+        executeSubtypeUpdate("INSERT IGNORE INTO staff (id_utilisateur, solde_conge, matricule, actif) "
+                + "VALUES (?, 0, ?, TRUE)", id, matricule);
+        if (type == ma.dentalPro.domain.enums.RoleType.MEDECIN) {
+            executeSubtypeUpdate("INSERT INTO medecins (id_utilisateur, specialite, numero_ordre) "
+                    + "VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE specialite = VALUES(specialite), "
+                    + "numero_ordre = VALUES(numero_ordre)", id, specialite, numeroOrdre);
+        } else {
+            executeSubtypeUpdate("INSERT INTO secretaires (id_utilisateur, poste) VALUES (?, ?) "
+                    + "ON DUPLICATE KEY UPDATE poste = VALUES(poste)", id, poste);
+        }
+    }
+
+    @Override
     public Utilisateur save(Utilisateur utilisateur) {
         if (utilisateur == null) {
             throw new IllegalArgumentException("L'utilisateur ne peut pas être null");

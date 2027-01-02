@@ -15,8 +15,10 @@ import ma.dentalPro.service.shared.exception.ServiceException;
 public class DossierMedicalServiceImpl implements DossierMedicalService {
 
     private final DossierMedicalRepo dossierRepo;
+    private final ma.dentalPro.service.shared.security.AccessControl accessControl;
 
     @Override public DossierMedicalDto findByPatientId(Long patientId) {
+        accessControl.requireClinicalAccess("dossier médical");
         requireId(patientId, "L'identifiant du patient est obligatoire");
         return PatientDtoMapper.toDossier(dossierRepo.findByPatientId(patientId));
     }
@@ -33,6 +35,7 @@ public class DossierMedicalServiceImpl implements DossierMedicalService {
     }
 
     @Override public boolean update(DossierMedicalUpdateRequest request) {
+        accessControl.requireClinicalAccess("dossier médical");
         if (request == null || request.idDossier() == null) {
             throw new ServiceException("Le dossier médical et son identifiant sont obligatoires");
         }

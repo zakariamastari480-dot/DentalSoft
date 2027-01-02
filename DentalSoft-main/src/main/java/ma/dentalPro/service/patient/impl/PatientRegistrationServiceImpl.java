@@ -26,9 +26,11 @@ public class PatientRegistrationServiceImpl implements PatientRegistrationServic
     private final PatientFormValidator formValidator;
     private final JdbcTransactionManager transactionManager;
     private final HistoriquePatientService historiqueService;
+    private final ma.dentalPro.service.shared.security.AccessControl accessControl;
 
     @Override
     public PatientDetailsDto register(PatientCreateRequest request) {
+        accessControl.requirePatientAccess();
         requireValid(formValidator.validate(request));
 
         return transactionManager.execute(() -> {
@@ -41,7 +43,9 @@ public class PatientRegistrationServiceImpl implements PatientRegistrationServic
             patient.chargerAntecedents(antecedents);
             historiqueService.enregistrer(patient.getIdPatient(), TypeActionPatient.CREATION,
                     "Fiche patient et dossier médical créés");
-            return PatientDtoMapper.toDetails(patient);
+            var details = PatientDtoMapper.toDetails(patient);
+            return accessControl.canAccessClinicalData()
+                    ? details : PatientServiceImpl.sansDonneesCliniques(details);
         });
     }
 

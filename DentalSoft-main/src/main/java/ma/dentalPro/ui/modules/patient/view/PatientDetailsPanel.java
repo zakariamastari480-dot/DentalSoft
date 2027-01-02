@@ -48,9 +48,11 @@ public class PatientDetailsPanel extends JPanel {
         addField(content, "N° assurance", patient.numeroAssurance(), Theme.Symbol.INSURANCE);
         addField(content, "Contact d'urgence", patient.contactUrgenceNom(), Theme.Symbol.EMERGENCY);
         addField(content, "Tél. urgence", patient.contactUrgenceTelephone(), Theme.Symbol.PHONE);
-        addField(content, "Antécédents", patient.antecedents().isEmpty()
-                ? "Aucun" : patient.antecedents().stream().map(a -> a.libelle())
-                .reduce((a, b) -> a + ", " + b).orElse(""), Theme.Symbol.ANTECEDENT);
+        if (patient.dossierMedical() != null) {
+            addField(content, "Antécédents", patient.antecedents().isEmpty()
+                    ? "Aucun" : patient.antecedents().stream().map(a -> a.libelle())
+                    .reduce((a, b) -> a + ", " + b).orElse(""), Theme.Symbol.ANTECEDENT);
+        }
         var profile = new JPanel(new BorderLayout(Theme.SPACE_LG, 0)); profile.setOpaque(false);
         var avatar = new JLabel(Theme.avatar(ma.dentalPro.domain.enums.RoleType.SECRETAIRE,
                 patient.sexe(), 180), JLabel.CENTER);
@@ -58,7 +60,8 @@ public class PatientDetailsPanel extends JPanel {
         profile.add(avatar, BorderLayout.WEST); profile.add(content, BorderLayout.CENTER);
         add(profile, BorderLayout.CENTER);
 
-        var dossier = Theme.actionButton("Ouvrir le dossier médical", Theme.Symbol.DOSSIER, true);
+        var dossier = Theme.actionButton(patient.dossierMedical() != null
+                ? "Ouvrir le dossier médical" : "Ouvrir la fiche administrative", Theme.Symbol.DOSSIER, true);
         dossier.addActionListener(event -> medicalRecord.run());
         add(dossier, BorderLayout.SOUTH);
     }

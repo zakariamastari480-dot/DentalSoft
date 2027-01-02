@@ -19,6 +19,7 @@ public final class AntecedentsView extends JPanel {
     private final Actions actions;
     private final AntecedentTableModel model = new AntecedentTableModel();
     private final JTable table = new JTable(model);
+    private TablePager pager;
 
     public AntecedentsView(Actions actions) {
         super(new BorderLayout(Theme.SPACE_MD, Theme.SPACE_MD));
@@ -35,8 +36,9 @@ public final class AntecedentsView extends JPanel {
         headings.add(title); headings.add(description); header.add(headings, BorderLayout.WEST);
         add(header, BorderLayout.NORTH);
         table.setRowHeight(38); table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setAutoCreateRowSorter(true); table.getTableHeader().setFont(Theme.font(java.awt.Font.BOLD, 14));
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        table.getTableHeader().setFont(Theme.font(java.awt.Font.BOLD, 14));
+        pager = new TablePager(table);
+        add(pager, BorderLayout.CENTER);
         var tools = new JPanel(new FlowLayout(FlowLayout.LEFT, Theme.SPACE_SM, 0)); tools.setOpaque(false);
         var back = Theme.actionButton("Patients", Theme.Symbol.BACK, false);
         var add = Theme.actionButton("Nouvel antécédent", Theme.Symbol.ADD, true);
@@ -48,7 +50,14 @@ public final class AntecedentsView extends JPanel {
         tools.add(back); tools.add(add); tools.add(edit); tools.add(delete); add(tools, BorderLayout.SOUTH);
         refresh();
     }
-    public void refresh() { model.setRows(actions.load()); }
+    public void refresh() {
+        var rows = new java.util.ArrayList<>(actions.load());
+        rows.sort(java.util.Comparator
+                .comparing((ma.dentalPro.dto.patient.response.AntecedentDto item) -> item.libelle(), String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(item -> item.id()));
+        model.setRows(rows);
+        pager.apply();
+    }
     private AntecedentDto selected() {
         var row = table.getSelectedRow();
         return row < 0 ? null : model.getAt(table.convertRowIndexToModel(row));

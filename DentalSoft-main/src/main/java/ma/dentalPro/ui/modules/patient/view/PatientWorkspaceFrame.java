@@ -33,6 +33,8 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
     private final AuthService authService;
     private final CardLayout cards = new CardLayout();
     private final JPanel content = new JPanel(cards);
+    private final java.util.Map<String, JPanel> pages = new java.util.HashMap<>();
+    private MedicalRecordPanel recordPanel;
     private final ContextSidebar contextSidebar = new ContextSidebar();
     private final PatientsView patientsView;
     private final AppSidebar sidebar;
@@ -168,16 +170,17 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
 
     @Override public void showMedicalRecord(long patientId) {
         var patient = controller.findById(patientId);
-        var antecedents = controller.getDossierAntecedents(patientId);
         var cliniqueAutorise = cliniqueAutorise();
+        var antecedents = cliniqueAutorise ? controller.getDossierAntecedents(patientId) : null;
         java.util.function.Consumer<DossierAntecedentDto> modifier =
                 cliniqueAutorise ? item -> editDossierAntecedent(patientId, item) : null;
         Runnable ajouter =
                 cliniqueAutorise ? () -> addDossierAntecedent(patientId, antecedents) : null;
-        showPage("RECORD", new MedicalRecordPanel(patient, antecedents, this::showPatients,
+        recordPanel = new MedicalRecordPanel(patient, antecedents, this::showPatients,
                 () -> editMedicalRecord(patientId),
                 modifier, ajouter,
-                buildExtraTabs(patientId, patient.archive())));
+                buildExtraTabs(patientId, patient.archive()));
+        showPage("RECORD", recordPanel);
         configureBackContext();
     }
 
@@ -189,13 +192,65 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
     /** Onglets « Documents et radios » (tous les rôles) et « Historique » (médecin et secrétaire). */
     private java.util.List<MedicalRecordPanel.ExtraTab> buildExtraTabs(long patientId, boolean archive) {
         var tabs = new java.util.ArrayList<MedicalRecordPanel.ExtraTab>();
-        tabs.add(new MedicalRecordPanel.ExtraTab("Documents et radios", Theme.Symbol.DOSSIER,
-                new DocumentsPanel(controller, patientId, archive), false));
+        if (cliniqueAutorise()) {
+            tabs.add(new MedicalRecordPanel.ExtraTab("Documents et radios", Theme.Symbol.DOSSIER,
+                    new DocumentsPanel(controller, patientId, archive), false));
+        }
+        tabs.add(new MedicalRecordPanel.ExtraTab("Mutuelle", Theme.Symbol.INSURANCE,
+                buildMutuellePanel(patientId), false));
         if (principal.role() == RoleType.MEDECIN || principal.role() == RoleType.SECRETAIRE) {
             tabs.add(new MedicalRecordPanel.ExtraTab("Historique", Theme.Symbol.CLOCK,
                     new HistoriquePanel(controller, patientId), true));
         }
         return tabs;
+    }
+
+    private MutuellePanel buildMutuellePanel(long patientId) {
+        return new MutuellePanel(controller.findById(patientId), controller.getMutuelles(),
+                new MutuellePanel.Actions() {
+                    @Override public void attach(MutuelleDto item, String numero) {
+                        changeMutuelle(patientId,
+                                () -> controller.attachMutuelle(patientId, item.id(), numero));
+                    }
+                    @Override public void detach() {
+                        if (!Alert.confirm(PatientWorkspaceFrame.this,
+                                "Détacher la mutuelle de ce patient ? Le numéro d'assurance sera effacé.")) return;
+                        changeMutuelle(patientId, () -> controller.detachMutuelle(patientId));
+                    }
+                    @Override public void create() {
+                        MutuelleFormDialog.show(PatientWorkspaceFrame.this, null, item -> {
+                            controller.saveMutuelle(item);
+                            refreshMutuelleTab(patientId);
+                        });
+                    }
+                    @Override public void edit(MutuelleDto item) {
+                        MutuelleFormDialog.show(PatientWorkspaceFrame.this, item, updated -> {
+                            controller.updateMutuelle(updated);
+                            refreshMutuelleTab(patientId);
+                        });
+                    }
+                    @Override public void delete(MutuelleDto item) {
+                        if (!Alert.confirm(PatientWorkspaceFrame.this,
+                                "Supprimer définitivement la mutuelle « " + item.nom()
+                                        + " » du référentiel ?")) return;
+                        changeMutuelle(patientId, () -> controller.deleteMutuelle(item.id()));
+                    }
+                });
+    }
+
+    private void changeMutuelle(long patientId, Runnable action) {
+        try {
+            action.run();
+            refreshMutuelleTab(patientId);
+        } catch (RuntimeException exception) {
+            Alert.error(this, errorMessage(exception, "Impossible d'effectuer cette opération."));
+        }
+    }
+
+    /** Recharge le dossier (profil compris) et reste sur l'onglet « Mutuelle ». */
+    private void refreshMutuelleTab(long patientId) {
+        showMedicalRecord(patientId);
+        recordPanel.selectTab("Mutuelle");
     }
 
     /** Ajoute au dossier un antécédent du référentiel qui n'y figure pas encore. */
@@ -384,7 +439,10 @@ public class PatientWorkspaceFrame extends JFrame implements PatientsView.Action
     }
 
     private void showPage(String name, JPanel panel) {
-        content.add(panel, name);
+        // retire l'ancienne version de la page, sinon elle peut rester affichée par-dessus
+        var previous = pages.put(name, panel);
+        if (previous != null && previous != panel) content.remove(previous);
+        if (panel != patientsView) content.add(panel, name);
         cards.show(content, name);
         content.revalidate();
         content.repaint();

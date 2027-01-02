@@ -64,6 +64,11 @@ public class AuthServiceImpl implements AuthService {
             return AuthResult.failure("Login ou mot de passe incorrect");
         }
 
+        if (!userDao.isActive(user.getId())) {
+            ConsoleLogger.warn("Authentification refusée : compte désactivé");
+            return AuthResult.failure("Compte désactivé. Contactez un administrateur.");
+        }
+
         // Étape 4 : récupérer et valider le rôle nécessaire à l'autorisation.
         var role = user.getRole();
         if (role == null) {
@@ -148,6 +153,11 @@ public class AuthServiceImpl implements AuthService {
         }
         if (request.newPassword() == null || request.newPassword().length() < 8) {
             throw new ServiceException("Le nouveau mot de passe doit contenir au moins 8 caractères");
+        }
+        if (!request.newPassword().matches(
+                "(?=.*\\p{Lu})(?=.*\\p{Ll})(?=.*\\d)(?=.*[^\\p{L}\\d\\s]).{8,128}")) {
+            throw new ServiceException("Le mot de passe doit contenir une majuscule, une minuscule, "
+                    + "un chiffre et un caractère spécial");
         }
         if (!request.newPassword().equals(request.newPasswordConfirmation())) {
             throw new ServiceException("La confirmation du nouveau mot de passe est différente");

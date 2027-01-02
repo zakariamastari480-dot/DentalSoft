@@ -14,6 +14,9 @@ import ma.dentalPro.ui.view.palette.alert.Alert;
 /** Espace de travail complet du dossier médical d'un patient. */
 public class MedicalRecordPanel extends JPanel {
 
+    private JTabbedPane medicalTabs;
+    private boolean clinique = true;
+
     public MedicalRecordPanel(PatientDetailsDto patient, Runnable back) {
         this(patient, back, null);
     }
@@ -46,14 +49,22 @@ public class MedicalRecordPanel extends JPanel {
                               Consumer<DossierAntecedentDto> editAntecedent,
                               Runnable addAntecedent, List<ExtraTab> extraTabs) {
         super(new BorderLayout(Theme.SPACE_MD, Theme.SPACE_MD));
+        this.clinique = dossierAntecedents != null;
         setBackground(Theme.BACKGROUND);
         setBorder(BorderFactory.createEmptyBorder(
                 Theme.SPACE_MD, Theme.SPACE_MD, Theme.SPACE_MD, Theme.SPACE_MD));
         add(buildHeader(patient, back, edit), BorderLayout.NORTH);
         add(buildPatientProfile(patient), BorderLayout.WEST);
-        add(buildMedicalTabs(dossierAntecedents, editAntecedent, addAntecedent,
-                extraTabs == null ? List.of() : extraTabs), BorderLayout.CENTER);
+        medicalTabs = buildMedicalTabs(dossierAntecedents, editAntecedent, addAntecedent,
+                extraTabs == null ? List.of() : extraTabs);
+        add(medicalTabs, BorderLayout.CENTER);
         add(buildStatistics(), BorderLayout.SOUTH);
+    }
+
+    /** Rouvre un onglet précis après le rechargement du dossier. */
+    public void selectTab(String title) {
+        int index = medicalTabs.indexOfTab(title);
+        if (index >= 0) medicalTabs.setSelectedIndex(index);
     }
 
     private JPanel buildHeader(PatientDetailsDto patient, Runnable back, Runnable edit) {
@@ -65,10 +76,10 @@ public class MedicalRecordPanel extends JPanel {
         header.add(backButton, BorderLayout.WEST);
 
         var titles = new JPanel(new GridLayout(0, 1)); titles.setOpaque(false);
-        var title = new JLabel("Dossier médical — " + patient.nomComplet(),
+        var title = new JLabel((clinique ? "Dossier médical — " : "Fiche patient — ") + patient.nomComplet(),
                 Theme.symbol(Theme.Symbol.DOSSIER, 27, Theme.ACCENT), JLabel.LEFT);
         title.setFont(Theme.font(java.awt.Font.BOLD, 26)); title.setForeground(Theme.TEXT);
-        var metadata = new JLabel("N° " + value(dossier == null ? null : dossier.numero())
+        var metadata = new JLabel(!clinique ? "Informations administratives" : "N° " + value(dossier == null ? null : dossier.numero())
                 + "   •   Créé le " + Theme.formatDateTime(dossier == null ? null : dossier.dateCreation())
                 + "   •   Dernière mise à jour "
                 + Theme.formatDateTime(dossier == null ? null : dossier.dateDerniereMiseAJour()));
@@ -113,7 +124,7 @@ public class MedicalRecordPanel extends JPanel {
                 risks.add(label);
             });
         }
-        profile.add(risks, BorderLayout.SOUTH);
+        if (clinique) profile.add(risks, BorderLayout.SOUTH);
         return profile;
     }
 
@@ -123,17 +134,21 @@ public class MedicalRecordPanel extends JPanel {
         var tabs = new JTabbedPane(JTabbedPane.TOP, JTabbedPane.SCROLL_TAB_LAYOUT);
         tabs.setFont(Theme.font(java.awt.Font.BOLD, 14));
         tabs.setBackground(Theme.SURFACE); tabs.setForeground(Theme.TEXT);
-        tabs.addTab("Antécédents", Theme.symbol(Theme.Symbol.ANTECEDENT, 17, Theme.PRIMARY),
-                buildAntecedentsTab(dossierAntecedents, editAntecedent, addAntecedent));
+        if (clinique) {
+            tabs.addTab("Antécédents", Theme.symbol(Theme.Symbol.ANTECEDENT, 17, Theme.PRIMARY),
+                    buildAntecedentsTab(dossierAntecedents, editAntecedent, addAntecedent));
+        }
         extraTabs.stream().filter(extra -> !extra.atEnd()).forEach(extra -> addExtraTab(tabs, extra));
         addTab(tabs, "Rendez-vous", Theme.Symbol.APPOINTMENT,
                 "Les rendez-vous de ce patient apparaîtront ici.");
-        addTab(tabs, "Consultations", Theme.Symbol.CONSULTATION,
-                "L'historique des consultations apparaîtra ici.");
-        addTab(tabs, "Ordonnances", Theme.Symbol.PRESCRIPTION,
-                "Les prescriptions et ordonnances apparaîtront ici.");
-        addTab(tabs, "Certificats", Theme.Symbol.CERTIFICATE,
-                "Les certificats médicaux apparaîtront ici.");
+        if (clinique) {
+            addTab(tabs, "Consultations", Theme.Symbol.CONSULTATION,
+                    "Les consultations de ce patient apparaîtront ici.");
+            addTab(tabs, "Ordonnances", Theme.Symbol.PRESCRIPTION,
+                    "Les prescriptions et ordonnances apparaîtront ici.");
+            addTab(tabs, "Certificats", Theme.Symbol.CERTIFICATE,
+                    "Les certificats médicaux apparaîtront ici.");
+        }
         addTab(tabs, "Situation financière", Theme.Symbol.FINANCE,
                 "Les règlements, factures et soldes apparaîtront ici.");
         extraTabs.stream().filter(ExtraTab::atEnd).forEach(extra -> addExtraTab(tabs, extra));

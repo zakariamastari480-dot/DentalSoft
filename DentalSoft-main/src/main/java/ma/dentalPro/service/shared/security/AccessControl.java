@@ -19,10 +19,19 @@ public class AccessControl {
         return principal == null ? null : principal.role();
     }
 
-    /** Médecin et administrateur : oui. Secrétaire ou hors session : non. */
+    /** Médecin uniquement (matrice des autorisations). */
     public boolean canAccessClinicalData() {
         var role = currentRole();
-        return role == RoleType.MEDECIN || role == RoleType.ADMIN;
+        return role == RoleType.MEDECIN;
+    }
+
+    /** RG-03 et matrice : session obligatoire, patients réservés au médecin et à la secrétaire. */
+    public void requirePatientAccess() {
+        var role = currentRole();
+        if (role == null) throw new ServiceException("Session expirée : reconnectez-vous");
+        if (role == RoleType.ADMIN) {
+            throw new ServiceException("L'administrateur n'a pas accès aux patients");
+        }
     }
 
     /** Refuse l'action si l'utilisateur n'a pas accès aux données cliniques. */

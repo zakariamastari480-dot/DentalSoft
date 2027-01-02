@@ -152,33 +152,35 @@ public class ApplicationContext {
                             PatientRepo.class,
                             DocumentStorage.class,
                             HistoriquePatientService.class,
-                            JdbcTransactionManager.class)
+                            JdbcTransactionManager.class, AccessControl.class)
                     .newInstance(
                             documentRepo, dossierMedicalRepo, repo, documentStorage,
-                            historiqueService, transactionManager);
+                            historiqueService, transactionManager, accessControl);
             AntecedentService antecedentService = (AntecedentService)cAntecedentService
-                    .getDeclaredConstructor(AntecedentRepo.class, AccessControl.class)
-                    .newInstance(antecedentRepo, accessControl);
+                    .getDeclaredConstructor(AntecedentRepo.class, AccessControl.class,
+                            HistoriquePatientService.class, JdbcTransactionManager.class)
+                    .newInstance(antecedentRepo, accessControl,
+                            historiqueService, transactionManager);
             MutuelleService mutuelleService = (MutuelleService)cMutuelleService
                     .getDeclaredConstructor(
                             MutuelleRepo.class,
-                            JdbcTransactionManager.class)
-                    .newInstance(mutuelleRepo, transactionManager);
+                            JdbcTransactionManager.class, AccessControl.class)
+                    .newInstance(mutuelleRepo, transactionManager, accessControl);
             DossierMedicalService dossierMedicalService =
                     (DossierMedicalService)cDossierMedicalService
-                            .getDeclaredConstructor(DossierMedicalRepo.class)
-                            .newInstance(dossierMedicalRepo);
+                            .getDeclaredConstructor(DossierMedicalRepo.class, AccessControl.class)
+                            .newInstance(dossierMedicalRepo, accessControl);
             PatientService service = (PatientService)cPatientService
                     .getDeclaredConstructor(
                             PatientRepo.class,
                             AntecedentService.class,
                             MutuelleService.class,
                             PatientFormValidator.class,
-                            JdbcTransactionManager.class,
+                            JdbcTransactionManager.class, AccessControl.class,
                             HistoriquePatientService.class)
                     .newInstance(
                             repo, antecedentService, mutuelleService,
-                            patientFormValidator, transactionManager,
+                            patientFormValidator, transactionManager, accessControl,
                             historiqueService);
             PatientRegistrationService registrationService =
                     (PatientRegistrationService)cRegistrationService
@@ -189,12 +191,12 @@ public class ApplicationContext {
                                     DossierMedicalService.class,
                                     PatientFormValidator.class,
                                     JdbcTransactionManager.class,
-                                    HistoriquePatientService.class)
+                                    HistoriquePatientService.class, AccessControl.class)
                             .newInstance(
                                     repo, antecedentService, mutuelleService,
                                     dossierMedicalService,
                                     patientFormValidator, transactionManager,
-                                    historiqueService);
+                                    historiqueService, accessControl);
             PatientController controller = (PatientController)cPatientCtr
                     .getDeclaredConstructor(
                             PatientService.class,
@@ -238,6 +240,11 @@ public class ApplicationContext {
             beansByClass.put(AuthService.class, authService);
             beansByClass.put(LoginController.class, loginController);
             beansByClass.put(AccessControl.class, accessControl);
+            beansByClass.put(ma.dentalPro.service.security.users.UserManagementService.class,
+                    new ma.dentalPro.service.security.users.UserManagementService(
+                            userRepo, roleRepo, passwordEncoder, authService, transactionManager));
+            beansByClass.put(ma.dentalPro.service.cabinet.CabinetService.class,
+                    new ma.dentalPro.service.cabinet.CabinetService(connection, authService));
 
 
             /**

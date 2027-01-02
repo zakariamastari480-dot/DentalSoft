@@ -19,4 +19,7 @@ public interface PatientRepo extends CrudRepo<Patient, Long>
 
     /** Change uniquement l'état d'archivage d'un patient (colonne patients.archive). */
     boolean updateArchive(Long idPatient, boolean archive);
+
+    /** Attache (ou détache si idMutuelle est null) la mutuelle d'un patient. */
+    boolean updateMutuelle(Long idPatient, Long idMutuelle, String nomMutuelle, String numeroAssurance);
 }
